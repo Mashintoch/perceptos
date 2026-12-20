@@ -1,0 +1,6 @@
+# LF everywhere, on every platform and in `git archive`, so a wheel built on Windows has the
+# same bytes as one built on Linux (PerceptOS Cloud compares PyPI's wheel with a local build).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.onnx binary

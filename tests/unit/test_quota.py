@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.access.quota import InMemoryQuotaStore, QuotaManager
-from horasis.foundation.config import QuotaRule
-from horasis.foundation.errors import QuotaExceededError
+from perceptos.access.quota import InMemoryQuotaStore, QuotaManager
+from perceptos.foundation.config import QuotaRule
+from perceptos.foundation.errors import QuotaExceededError
 
 
 def test_quota_allows_up_to_limit() -> None:

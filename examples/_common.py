@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-from horasis import HashedApiKeyValidator, Tier, Client
+from perceptos import HashedApiKeyValidator, Tier, Client
 
 
 def demo_client(**build_kwargs: Any) -> tuple[Client, str]:

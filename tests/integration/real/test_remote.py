@@ -2,21 +2,21 @@ from __future__ import annotations
 
 import pytest
 
-from horasis import Client
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.backend.registry import BackendRegistry
-from horasis.backend.remote_adapter import RemoteAdapter
-from horasis.backend.ultralytics_adapter import UltralyticsAdapter
-from horasis.foundation.config import Config
-from horasis.foundation.schemas import DetectionResult
+from perceptos import Client
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.backend.registry import BackendRegistry
+from perceptos.backend.remote_adapter import RemoteAdapter
+from perceptos.backend.ultralytics_adapter import UltralyticsAdapter
+from perceptos.foundation.config import Config
+from perceptos.foundation.schemas import DetectionResult
 
 from .common import KEY, assert_box_in_bounds, assert_confidence, image_size, sample_image, weights
 
 pytestmark = pytest.mark.integration
 pytest.importorskip("ultralytics")
-pytest.importorskip("fastapi", reason="needs horasis[server]")
-pytest.importorskip("httpx", reason="needs horasis[remote]")
+pytest.importorskip("fastapi", reason="needs perceptos[server]")
+pytest.importorskip("httpx", reason="needs perceptos[remote]")
 
 
 def _validator(principal: str) -> InMemoryApiKeyValidator:
@@ -28,7 +28,7 @@ def _validator(principal: str) -> InMemoryApiKeyValidator:
 def test_remote_detect_through_in_process_server_with_real_backend() -> None:
     from fastapi.testclient import TestClient
 
-    from horasis.server import create_app
+    from perceptos.server import create_app
 
     server_registry = BackendRegistry()
     server_registry.register(UltralyticsAdapter(detect_model=weights("yolo11n.pt")))

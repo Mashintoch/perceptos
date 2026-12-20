@@ -7,15 +7,15 @@ from typing import Any
 
 import pytest
 
-from horasis import Client
-from horasis.access.keys import HashedApiKeyValidator, InMemoryApiKeyValidator
-from horasis.access.quota import QuotaManager
-from horasis.access.ratelimit import TokenBucketLimiter
-from horasis.access.stores import RedisQuotaStore, SQLiteQuotaStore
-from horasis.access.tiers import Tier
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.config import Config, QuotaRule, RateRule, TierRule
-from horasis.foundation.errors import (
+from perceptos import Client
+from perceptos.access.keys import HashedApiKeyValidator, InMemoryApiKeyValidator
+from perceptos.access.quota import QuotaManager
+from perceptos.access.ratelimit import TokenBucketLimiter
+from perceptos.access.stores import RedisQuotaStore, SQLiteQuotaStore
+from perceptos.access.tiers import Tier
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.config import Config, QuotaRule, RateRule, TierRule
+from perceptos.foundation.errors import (
     AccessDeniedError,
     BackendUnavailableError,
     ExpiredApiKeyError,
@@ -140,7 +140,7 @@ def test_redis_store_sets_expiry_and_missing_dependency(monkeypatch: pytest.Monk
     RedisQuotaStore(fake).increment_and_get("k", window_seconds=60)
     assert list(fake.ttl.values()) == [120]
     monkeypatch.setitem(__import__("sys").modules, "redis", None)
-    with pytest.raises(BackendUnavailableError, match="horasis\\[redis\\]"):
+    with pytest.raises(BackendUnavailableError, match="perceptos\\[redis\\]"):
         RedisQuotaStore()
 
 

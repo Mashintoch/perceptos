@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from horasis.backend.onnx_adapter import OnnxAdapter
-from horasis.foundation.schemas import DetectionResult
+from perceptos.backend.onnx_adapter import OnnxAdapter
+from perceptos.foundation.schemas import DetectionResult
 
 from .common import (
     KEY,
@@ -20,17 +20,17 @@ from .common import (
 )
 
 pytestmark = pytest.mark.integration
-pytest.importorskip("onnxruntime", reason="needs onnxruntime (pip install 'horasis[onnx]')")
+pytest.importorskip("onnxruntime", reason="needs onnxruntime (pip install 'perceptos[onnx]')")
 
 
 def _model() -> tuple[Path, list[str]]:
-    """Return YOLO11n as ONNX: `$HORASIS_TEST_ONNX_MODEL`, else export the Ultralytics weights."""
+    """Return YOLO11n as ONNX: `$PERCEPTOS_TEST_ONNX_MODEL`, else export the Ultralytics weights."""
     pytest.importorskip("ultralytics")
     from ultralytics import YOLO
 
     model = YOLO(weights("yolo11n.pt"))
     names = [str(model.names[i]) for i in sorted(model.names)]
-    override = os.environ.get("HORASIS_TEST_ONNX_MODEL")
+    override = os.environ.get("PERCEPTOS_TEST_ONNX_MODEL")
     if override:
         return Path(override), names
     pytest.importorskip("onnx", reason="exporting to ONNX needs the 'onnx' package")

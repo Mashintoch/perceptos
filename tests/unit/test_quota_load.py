@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
-from horasis.access.quota import QuotaManager
-from horasis.foundation.config import QuotaRule
-from horasis.foundation.errors import QuotaExceededError
+from perceptos.access.quota import QuotaManager
+from perceptos.foundation.config import QuotaRule
+from perceptos.foundation.errors import QuotaExceededError
 
 
 def test_quota_is_thread_safe_under_concurrent_load() -> None:

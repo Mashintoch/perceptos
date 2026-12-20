@@ -1,6 +1,6 @@
 """Content moderation: per-category scores and a flagged verdict.
 
-    pip install 'horasis[moderation]'
+    pip install perceptos
     python examples/moderate.py upload.jpg
 
 Thresholds come from Config (``moderation_threshold`` / ``moderation_thresholds``).
@@ -21,8 +21,8 @@ def run(client, key, image):
 
 
 if __name__ == "__main__":
-    from horasis import Config
-    from horasis.backend import TransformersModerationAdapter
+    from perceptos import Config
+    from perceptos.backend import TransformersModerationAdapter
 
     config = Config.default().model_copy(update={"moderation_thresholds": {"nsfw": 0.7}})
     client, key = demo_client(config=config, backends=[TransformersModerationAdapter()])

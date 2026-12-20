@@ -1,0 +1,18 @@
+PerceptOS Engine (perceptos)
+Copyright 2026 Paul Chibueze and the perceptos contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Model weights are not part of this distribution. perceptos downloads them on
+first use, from pinned URLs checked against SHA-256 pins, and each model is
+governed by its own licence and by the terms of its training data. The model
+registry (`perceptos models list`) and docs/MODEL_LICENCES.md list the licence,
+licence class and source of every model. Some optional extras install models
+whose licences restrict commercial or network use (AGPL-3.0, CC BY-NC-4.0,
+non-commercial research only); those models warn when loaded and are refused
+by `perceptos serve` unless PERCEPTOS_ALLOW_NONCOMMERCIAL=1 is set.
+
+The ONNX exports of RF-DETR Nano, RF-DETR-Seg Nano (Roboflow, Apache-2.0) and
+Marqo nsfw-image-detection-384 (Marqo, Apache-2.0) are conversions made by
+this project with the scripts in scripts/export; each hosted file has a
+NOTICE.txt and LICENSE.txt beside it.

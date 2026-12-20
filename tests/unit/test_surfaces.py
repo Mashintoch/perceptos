@@ -14,20 +14,20 @@ httpx = pytest.importorskip("httpx")
 
 from fastapi.testclient import TestClient
 
-from horasis import cli
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.api.client import Client
-from horasis.backend.registry import BackendRegistry
-from horasis.backend.remote_adapter import RemoteAdapter
-from horasis.foundation.config import Config, InputPolicy, QuotaRule, RateRule, TierRule
-from horasis.foundation.errors import (
+from perceptos import cli
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.api.client import Client
+from perceptos.backend.registry import BackendRegistry
+from perceptos.backend.remote_adapter import RemoteAdapter
+from perceptos.foundation.config import Config, InputPolicy, QuotaRule, RateRule, TierRule
+from perceptos.foundation.errors import (
     AccessDeniedError,
     InvalidApiKeyError,
     RateLimitedError,
     ValidationError,
 )
-from horasis.foundation.schemas import (
+from perceptos.foundation.schemas import (
     BoundingBox,
     Confidence,
     Detection,
@@ -40,7 +40,7 @@ from horasis.foundation.schemas import (
     Task,
     TextRegion,
 )
-from horasis.server import create_app, parse_options
+from perceptos.server import create_app, parse_options
 from tests.conftest import FakeBackend, png_bytes
 
 
@@ -68,6 +68,9 @@ class Scripted(FakeBackend):
         if task is Task.POSE:
             return PoseResult(backend=self.name, latency_ms=1.0)
         return super().infer(task, image, **options)
+
+
+PNG_SIGNATURE = bytes([0x89]) + b"PNG" + bytes([0x0D, 0x0A, 0x1A, 0x0A])
 
 
 def make_client(**tier_kw: Any) -> tuple[Client, Scripted]:
@@ -116,7 +119,7 @@ def test_detect_roundtrip_and_options_forwarding(served: Any) -> None:
     assert res.status_code == 200
     body = res.json()
     assert body["task"] == "detect" and body["detections"][0]["label"] == "cat"
-    assert backend.options[-1] == {"estimate_demographics": False, "conf": 0.4}
+    assert backend.options[-1] == {"conf": 0.4}
 
 
 def test_usage_endpoint(served: Any) -> None:
@@ -157,7 +160,13 @@ def test_garbage_and_oversized_uploads(served: Any) -> None:
     bad = http.post(
         "/v1/detect", files={"image": ("i", b"junk", "image/png")}, headers={"X-API-Key": "good"}
     )
-    assert bad.status_code == 422
+    assert bad.status_code == 415 and bad.json()["error"]["type"] == "unsupported_media_type"
+    corrupt = http.post(
+        "/v1/detect",
+        files={"image": ("i", PNG_SIGNATURE + bytes(32), "image/png")},
+        headers={"X-API-Key": "good"},
+    )
+    assert corrupt.status_code == 422 and "PNG" in corrupt.json()["error"]["message"]
     big = http.post(
         "/v1/detect", files={"image": ("i", b"x" * 6000, "image/png")}, headers={"X-API-Key": "good"}
     )
@@ -215,8 +224,8 @@ def test_parse_options_accepts_empty_and_valid() -> None:
 
 def test_remote_adapter_talks_to_the_server() -> None:
     server_client, backend = make_client()
-    http = TestClient(create_app(server_client), base_url="http://horasis.test")
-    remote = RemoteAdapter(endpoint_url="http://horasis.test", api_key="good", client=http)
+    http = TestClient(create_app(server_client), base_url="http://perceptos.test")
+    remote = RemoteAdapter(endpoint_url="http://perceptos.test", api_key="good", client=http)
     result = remote.infer(Task.OCR, Image.from_bytes(png_bytes()))
     assert isinstance(result, OcrResult) and result.text == "HELLO" and result.backend == "remote"
 
@@ -238,12 +247,12 @@ def _validator(key: str) -> InMemoryApiKeyValidator:
 
 def test_remote_adapter_maps_server_errors_back_to_exceptions() -> None:
     server_client, _ = make_client(rate=RateRule(per_minute=60, burst=1))
-    http = TestClient(create_app(server_client), base_url="http://horasis.test")
+    http = TestClient(create_app(server_client), base_url="http://perceptos.test")
     img = Image.from_bytes(png_bytes())
 
     def adapter(key: str) -> RemoteAdapter:
         return RemoteAdapter(
-            endpoint_url="http://horasis.test", api_key=key, client=http, max_retries=0
+            endpoint_url="http://perceptos.test", api_key=key, client=http, max_retries=0
         )
 
     with pytest.raises(InvalidApiKeyError):
@@ -309,11 +318,11 @@ def test_cli_urls_blocked_by_default(cli_env: Path, capsys: pytest.CaptureFixtur
 def test_cli_backends_command(cli_env: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["backends"]) == 0
     text = capsys.readouterr().out
-    assert "ultralytics" in text and "fake" in text and "builtin" in text
+    assert "perceptos" in text and "fake" in text and "builtin" in text
     assert cli.main(["backends", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     names = {b["name"]: b for b in data["backends"]}
-    assert {"ultralytics", "fake"} <= set(names) and "detect" in names["ultralytics"]["tasks"]
+    assert {"perceptos", "fake"} <= set(names) and "depth" in names["perceptos"]["tasks"]
 
 
 def test_cli_lists_plugins_including_broken_ones(
@@ -321,8 +330,8 @@ def test_cli_lists_plugins_including_broken_ones(
 ) -> None:
     from importlib.metadata import EntryPoint
 
-    good = EntryPoint("goodplug", "tests.unit.test_surfaces:PluginBackend", "horasis.backends")
-    broken = EntryPoint("brokenplug", "no_such_module:Thing", "horasis.backends")
+    good = EntryPoint("goodplug", "tests.unit.test_surfaces:PluginBackend", "perceptos.backends")
+    broken = EntryPoint("brokenplug", "no_such_module:Thing", "perceptos.backends")
     monkeypatch.setattr(cli.PluginLoader, "discover_entry_points", lambda self: [good, broken])
     assert cli.main(["backends", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
@@ -336,12 +345,21 @@ class PluginBackend(FakeBackend):
         super().__init__("plugged")
 
 
-def test_cli_serve_requires_keys_and_version_flag(
+def test_cli_serve_runs_keyless_or_with_keys_and_version_flag(
     cli_env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("HORASIS_API_KEY", raising=False)
-    assert cli.main(["serve"]) == 1
-    assert "API keys" in capsys.readouterr().err
+    uvicorn = pytest.importorskip("uvicorn")
+    served: list[Any] = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: served.append(app))
+    monkeypatch.delenv("PERCEPTOS_API_KEY", raising=False)
+    assert cli.main(["serve"]) == 0
+    assert "no API keys configured" in capsys.readouterr().out
+    keyless = TestClient(served[-1])
+    assert keyless.get("/health").status_code == 200 and keyless.get("/usage").status_code == 404
+    monkeypatch.setenv("PERCEPTOS_API_KEY", "k")
+    assert cli.main(["serve"]) == 0
+    keyed = TestClient(served[-1])
+    assert keyed.get("/v1/usage").status_code == 401
     with pytest.raises(SystemExit) as info:
         cli.main(["--version"])
     assert info.value.code == 0

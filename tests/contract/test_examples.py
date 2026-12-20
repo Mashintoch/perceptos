@@ -12,9 +12,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-from horasis import Client, Config, HashedApiKeyValidator, Tier
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.schemas import (
+from perceptos import Client, Config, HashedApiKeyValidator, Tier
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.schemas import (
     BoundingBox,
     ClassificationEntry,
     ClassificationResult,
@@ -152,7 +152,7 @@ def test_stream_example(
         for i in range(3):
             yield i, i / 10, np.zeros((6, 8, 3), dtype=np.uint8)
 
-    monkeypatch.setattr("horasis.api.client.iter_frames", fake_frames)
+    monkeypatch.setattr("perceptos.api.client.iter_frames", fake_frames)
     client, key = example_client
     assert load("stream_video").run(client, key, "clip.mp4", every_n_frames=1) == 3
 
@@ -167,4 +167,4 @@ def test_server_example_builds_an_app() -> None:
     pytest.importorskip("fastapi")
     pytest.importorskip("multipart")
     app = load("server").build_app("secret")
-    assert any(getattr(r, "path", "") == "/v1/{task}" for r in app.routes)
+    assert any(getattr(r, "path", "") == "/v1/{task_name}" for r in app.routes)

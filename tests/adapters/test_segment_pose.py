@@ -7,13 +7,13 @@ import numpy as np
 import pytest
 from PIL import Image as PILImage
 
-from horasis import Client
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.backend.registry import BackendRegistry
-from horasis.backend.ultralytics_adapter import UltralyticsAdapter
-from horasis.foundation.config import Config, QuotaRule, TierRule
-from horasis.foundation.schemas import (
+from perceptos import Client
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.backend.registry import BackendRegistry
+from perceptos.backend.ultralytics_adapter import UltralyticsAdapter
+from perceptos.foundation.config import Config, QuotaRule, TierRule
+from perceptos.foundation.schemas import (
     COCO_KEYPOINTS,
     Image,
     PoseResult,
@@ -121,7 +121,7 @@ def test_new_tasks_declared() -> None:
 
 
 def test_draw_segmentation_and_pose() -> None:
-    from horasis.foundation.schemas import (
+    from perceptos.foundation.schemas import (
         BoundingBox,
         Confidence,
         Keypoint,
@@ -184,7 +184,7 @@ def test_public_api_for_segmentation_and_pose_with_options_passthrough() -> None
     client.detection.detect(png_bytes(), api_key="k", options={"conf": 0.2})
     client.ocr.extract_text(png_bytes(), api_key="k", options={"min_confidence": 0.5})
     assert seen["segment"] == {"conf": 0.7}
-    assert seen["detect"] == {"estimate_demographics": False, "conf": 0.2}
+    assert seen["detect"] == {"conf": 0.2}
     assert seen["ocr"] == {"min_confidence": 0.5}
     items = client.segmentation.segment_batch([png_bytes(), b"bad"], api_key="k")
     assert [i.ok for i in items] == [True, False]
@@ -193,5 +193,6 @@ def test_public_api_for_segmentation_and_pose_with_options_passthrough() -> None
 
 def test_default_costs_and_tiers_cover_new_tasks() -> None:
     config = Config.default()
-    assert config.cost_for("segment") == 2 and config.cost_for("pose") == 2
+    assert config.cost_for("segment") == 1 and config.cost_for("pose") == 1  # interim credits (P1)
+    assert config.cost_for("ocr") == 2 and config.cost_for("depth") == 2 and config.cost_for("detect") == 1
     assert "segment" in config.tier("pro").allowed_tasks

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.api.client import (
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.api.client import (
     Client,
     ContentModerator,
     FaceDetector,
@@ -13,10 +13,10 @@ from horasis.api.client import (
     ObjectDetector,
     TextExtractor,
 )
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.config import Config
-from horasis.foundation.errors import ValidationError
-from horasis.foundation.schemas import (
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.config import Config
+from perceptos.foundation.errors import ValidationError
+from perceptos.foundation.schemas import (
     ClassificationResult,
     DetectionResult,
     FaceResult,
@@ -68,7 +68,7 @@ def test_moderation_returns_moderation_result(client: Client, sample_image) -> N
 
 def test_free_tier_cannot_reach_ocr(client: Client, sample_image) -> None:
     # the `config` fixture only allows detect/classify for the free tier
-    from horasis.foundation.errors import AccessDeniedError
+    from perceptos.foundation.errors import AccessDeniedError
 
     with pytest.raises(AccessDeniedError):
         client.ocr.extract_text(sample_image, api_key="free-key")

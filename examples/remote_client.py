@@ -1,6 +1,6 @@
-"""Use a remote horasis server as just another backend.
+"""Use a remote perceptos server as just another backend.
 
-    pip install 'horasis[remote]'
+    pip install 'perceptos[remote]'
     python examples/remote_client.py photo.jpg http://127.0.0.1:8000 change-me
 """
 
@@ -18,7 +18,7 @@ def run(client, key, image):
 
 
 if __name__ == "__main__":
-    from horasis.backend import RemoteAdapter
+    from perceptos.backend import RemoteAdapter
 
     image, url, server_key = sys.argv[1], sys.argv[2], sys.argv[3]
     client, key = demo_client(backends=[RemoteAdapter(endpoint_url=url, api_key=server_key)])

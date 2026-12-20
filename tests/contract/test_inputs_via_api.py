@@ -4,13 +4,13 @@ import numpy as np
 import pytest
 from PIL import Image as PILImage
 
-from horasis import Client, Config, InputPolicy
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.config import QuotaRule, TierRule
-from horasis.foundation.errors import NoBackendError, ValidationError
-from horasis.foundation.schemas import DetectionResult, Image, Task
+from perceptos import Client, Config, InputPolicy
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.config import QuotaRule, TierRule
+from perceptos.foundation.errors import NoBackendError, ValidationError
+from perceptos.foundation.schemas import DetectionResult, Image, Task
 from tests.conftest import FakeBackend, png_bytes
 
 
@@ -35,7 +35,7 @@ def test_pil_and_numpy_inputs_reach_the_backend() -> None:
 
 
 def test_urls_are_rejected_unless_opted_in(monkeypatch: pytest.MonkeyPatch) -> None:
-    from horasis.foundation import imaging
+    from perceptos.foundation import imaging
 
     monkeypatch.setattr(imaging, "fetch_url", lambda url, **_: png_bytes())
     with pytest.raises(ValidationError, match="disabled"):
@@ -66,4 +66,4 @@ def test_unsupported_task_gives_clear_error() -> None:
 def test_build_registers_extra_backends() -> None:
     extra = FakeBackend("extra")
     client = Client.build(backends=[extra])
-    assert {"ultralytics", "extra"} <= set(client.registry.names())
+    assert {"perceptos", "extra"} <= set(client.registry.names())

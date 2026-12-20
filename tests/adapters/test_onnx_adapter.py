@@ -9,19 +9,19 @@ from typing import Any
 import numpy as np
 import pytest
 
-from horasis.backend.onnx_adapter import (
+from perceptos.backend.onnx_adapter import (
     OnnxAdapter,
     center_crop_resize,
     letterbox,
     load_labels,
     nms,
 )
-from horasis.foundation.errors import (
+from perceptos.foundation.errors import (
     AdapterError,
     BackendUnavailableError,
     ConfigurationError,
 )
-from horasis.foundation.schemas import (
+from perceptos.foundation.schemas import (
     ClassificationResult,
     DetectionResult,
     Image,
@@ -299,5 +299,5 @@ def test_missing_model_file_and_missing_runtime(
     with pytest.raises(BackendUnavailableError, match="not found"):
         OnnxAdapter(model_path=tmp_path / "ghost.onnx").warm_up()
     monkeypatch.setitem(sys.modules, "onnxruntime", None)
-    with pytest.raises(BackendUnavailableError, match="horasis\\[onnx\\]"):
+    with pytest.raises(BackendUnavailableError, match="perceptos\\[onnx\\]"):
         OnnxAdapter(model_path=_model_file(tmp_path)).warm_up()

@@ -1,6 +1,6 @@
 """Object detection: print what was found and save an annotated copy.
 
-    pip install 'horasis[ultralytics]'
+    pip install perceptos
     python examples/detect.py photo.jpg
 """
 

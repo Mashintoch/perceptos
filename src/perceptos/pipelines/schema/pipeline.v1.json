@@ -1,0 +1,601 @@
+{
+  "$defs": {
+    "Annotated": {
+      "additionalProperties": false,
+      "properties": {
+        "draw": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steps whose regions to draw; default: every output step.",
+          "title": "Draw"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "\"input\" or a transform step id; default: the last transform.",
+          "title": "Image"
+        }
+      },
+      "title": "Annotated",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "description": "Exactly one of: ``flagged``, ``present``, ``all``, ``any``, ``not``.",
+      "properties": {
+        "all": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Condition"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "All"
+        },
+        "any": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Condition"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Any"
+        },
+        "flagged": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FlaggedCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "present": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PresentCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Condition",
+      "type": "object"
+    },
+    "Filter": {
+      "additionalProperties": false,
+      "description": "Which regions of a step to use. All given conditions must hold.",
+      "properties": {
+        "classes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep regions with one of these labels.",
+          "title": "Classes"
+        },
+        "min_area": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep regions of at least this many pixels.",
+          "title": "Min Area"
+        },
+        "min_score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep regions scoring at least this.",
+          "title": "Min Score"
+        },
+        "top_k": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Then keep the best k by score.",
+          "title": "Top K"
+        }
+      },
+      "title": "Filter",
+      "type": "object"
+    },
+    "FlaggedCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Any of these flagged; default: any category.",
+          "title": "Categories"
+        },
+        "step": {
+          "description": "Id of an earlier moderate step.",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step"
+      ],
+      "title": "FlaggedCondition",
+      "type": "object"
+    },
+    "InputSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "media": {
+          "default": "image",
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "document",
+            "text"
+          ],
+          "title": "Media",
+          "type": "string"
+        }
+      },
+      "title": "InputSpec",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "description": "Lower the engine's limits for this pipeline (they cannot be raised here).",
+      "properties": {
+        "max_crops_per_step": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Crops Per Step"
+        },
+        "max_model_calls": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Model Calls"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "Output": {
+      "additionalProperties": false,
+      "properties": {
+        "annotated": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Annotated"
+            }
+          ],
+          "default": false,
+          "description": "Also return an annotated image.",
+          "title": "Annotated"
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steps to return; default: every task step.",
+          "title": "Steps"
+        }
+      },
+      "title": "Output",
+      "type": "object"
+    },
+    "PresentCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classes"
+        },
+        "min_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Count",
+          "type": "integer"
+        },
+        "min_score": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Score"
+        },
+        "step": {
+          "description": "Id of an earlier step that produces regions.",
+          "title": "Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step"
+      ],
+      "title": "PresentCondition",
+      "type": "object"
+    },
+    "RegionSource": {
+      "additionalProperties": false,
+      "description": "Regions from an earlier step, filtered and padded.",
+      "properties": {
+        "filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Filter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "from": {
+          "description": "Id of an earlier step that produces regions.",
+          "title": "From",
+          "type": "string"
+        },
+        "padding": {
+          "default": 0.0,
+          "description": "Grow each box by this fraction of its size.",
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Padding",
+          "type": "number"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "title": "RegionSource",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "description": "One step: a model task or an image transform.",
+      "oneOf": [
+        {
+          "required": [
+            "id",
+            "task"
+          ]
+        },
+        {
+          "required": [
+            "id",
+            "transform"
+          ]
+        }
+      ],
+      "properties": {
+        "crops": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RegionSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Run the task once per region of an earlier step."
+        },
+        "id": {
+          "description": "Unique step id; later steps refer to it.",
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "image": {
+          "default": "input",
+          "description": "\"input\" or the id of an earlier transform step.",
+          "title": "Image",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A registry model id for the task (default model if omitted).",
+          "title": "Model"
+        },
+        "options": {
+          "additionalProperties": true,
+          "description": "Task or transform options.",
+          "title": "Options",
+          "type": "object"
+        },
+        "targets": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RegionSource"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "blur, redact, crop: the regions to act on.",
+          "title": "Targets"
+        },
+        "task": {
+          "anyOf": [
+            {
+              "enum": [
+                "classify",
+                "depth",
+                "detect",
+                "faces",
+                "moderate",
+                "ocr",
+                "pose",
+                "segment"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A model task: detect, segment, classify, ocr, faces, pose, moderate, depth",
+          "title": "Task"
+        },
+        "transform": {
+          "anyOf": [
+            {
+              "enum": [
+                "blur",
+                "crop",
+                "redact",
+                "resize"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An image transform: blur, redact, resize, crop",
+          "title": "Transform"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Run only if this holds; otherwise skipped."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Step",
+      "type": "object"
+    }
+  },
+  "$id": "https://perceptos.mashintoch.com/schemas/pipeline.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A declarative pipeline (version 1).",
+  "properties": {
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "input": {
+      "$ref": "#/$defs/InputSpec"
+    },
+    "limits": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Limits"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "name": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    },
+    "output": {
+      "$ref": "#/$defs/Output"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "steps"
+  ],
+  "title": "PipelineSpec",
+  "type": "object"
+}

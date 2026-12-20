@@ -6,8 +6,8 @@ import pytest
 
 httpx = pytest.importorskip("httpx")
 
-from horasis.backend.remote_adapter import RemoteAdapter, map_error_response
-from horasis.foundation.errors import (
+from perceptos.backend.remote_adapter import RemoteAdapter, map_error_response
+from perceptos.foundation.errors import (
     AccessDeniedError,
     BackendUnavailableError,
     ExpiredApiKeyError,
@@ -17,7 +17,7 @@ from horasis.foundation.errors import (
     RevokedApiKeyError,
     ValidationError,
 )
-from horasis.foundation.schemas import DetectionResult, Image, Task
+from perceptos.foundation.schemas import DetectionResult, Image, Task
 from tests.conftest import png_bytes
 
 IMAGE = Image.from_bytes(png_bytes())

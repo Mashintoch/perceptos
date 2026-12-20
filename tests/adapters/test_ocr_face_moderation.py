@@ -6,14 +6,14 @@ from typing import Any
 import numpy as np
 import pytest
 
-from horasis.backend._common import order_into_lines
-from horasis.backend.easyocr_adapter import EasyOCRAdapter
-from horasis.backend.face_adapter import MODEL_ENV_VAR, YuNetFaceAdapter
-from horasis.backend.moderation_adapter import TransformersModerationAdapter
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.config import Config
-from horasis.foundation.errors import AdapterError, BackendUnavailableError
-from horasis.foundation.schemas import (
+from perceptos.backend._common import order_into_lines
+from perceptos.backend.easyocr_adapter import EasyOCRAdapter
+from perceptos.backend.face_adapter import MODEL_ENV_VAR, YuNetFaceAdapter
+from perceptos.backend.moderation_adapter import TransformersModerationAdapter
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.config import Config
+from perceptos.foundation.errors import AdapterError, BackendUnavailableError
+from perceptos.foundation.schemas import (
     BoundingBox,
     FaceResult,
     Image,
@@ -21,7 +21,7 @@ from horasis.foundation.schemas import (
     OcrResult,
     Task,
 )
-from horasis.orchestration.pipeline import Pipeline
+from perceptos.orchestration.pipeline import Pipeline
 from tests.conftest import png_bytes
 
 IMAGE = Image.from_bytes(png_bytes(100, 60))
@@ -86,12 +86,12 @@ def test_easyocr_wraps_engine_failures_and_rejects_other_tasks() -> None:
 
 def test_easyocr_missing_dependency_is_backend_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(__import__("sys").modules, "easyocr", None)
-    with pytest.raises(BackendUnavailableError, match="horasis\\[ocr\\]"):
+    with pytest.raises(BackendUnavailableError, match="perceptos\\[ocr\\]"):
         EasyOCRAdapter().infer(Task.OCR, IMAGE)
 
 
 def test_tesseract_adapter_maps_words_and_native_lines() -> None:
-    from horasis.backend.tesseract_adapter import TesseractAdapter
+    from perceptos.backend.tesseract_adapter import TesseractAdapter
 
     data = {
         "text": ["", "Hello", "there", "bye", "noise"],
@@ -114,7 +114,7 @@ def test_tesseract_adapter_maps_words_and_native_lines() -> None:
 
 
 def test_tesseract_missing_binary_is_backend_unavailable() -> None:
-    from horasis.backend.tesseract_adapter import TesseractAdapter
+    from perceptos.backend.tesseract_adapter import TesseractAdapter
 
     class TesseractNotFoundError(Exception):
         pass
@@ -252,5 +252,5 @@ def test_moderation_errors() -> None:
 
 def test_moderation_missing_dependency(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(__import__("sys").modules, "transformers", None)
-    with pytest.raises(BackendUnavailableError, match="horasis\\[moderation\\]"):
+    with pytest.raises(BackendUnavailableError, match="perceptos\\[moderation\\]"):
         TransformersModerationAdapter().infer(Task.MODERATE, IMAGE)

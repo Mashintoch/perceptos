@@ -7,11 +7,17 @@ import numpy as np
 import pytest
 from PIL import Image as PILImage
 
-from horasis.foundation import imaging
-from horasis.foundation.config import InputPolicy
-from horasis.foundation.errors import ValidationError
-from horasis.foundation.imaging import decode_image, encode_image, load_rgb, to_image
-from horasis.foundation.schemas import Image
+from perceptos.foundation import imaging
+from perceptos.foundation.config import InputPolicy
+from perceptos.foundation.errors import UnsupportedMediaTypeError, ValidationError
+from perceptos.foundation.imaging import (
+    decode_image,
+    encode_image,
+    load_rgb,
+    sniff_format,
+    to_image,
+)
+from perceptos.foundation.schemas import Image
 from tests.conftest import png_bytes
 
 
@@ -82,7 +88,7 @@ def test_unsupported_type_rejected() -> None:
 
 
 def test_garbage_and_empty_bytes_rejected() -> None:
-    with pytest.raises(ValidationError, match="decode"):
+    with pytest.raises(UnsupportedMediaTypeError, match="not a recognised image"):
         decode_image(b"definitely not an image")
     with pytest.raises(ValidationError, match="empty"):
         decode_image(b"")
@@ -164,3 +170,40 @@ def test_encode_image_roundtrip() -> None:
     img = to_image(png_bytes(9, 3))
     for fmt in ("JPEG", "PNG"):
         assert PILImage.open(io.BytesIO(encode_image(img, fmt=fmt))).size == (9, 3)
+
+
+@pytest.mark.parametrize(
+    ("data", "fmt"),
+    [
+        (b"\xff\xd8\xff\xe0" + b"\x00" * 64, "JPEG"),
+        (b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, "PNG"),
+        (b"GIF89a" + b"\x00" * 64, "GIF"),
+        (b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 64, "WEBP"),
+    ],
+)
+def test_corrupt_image_of_a_supported_type_is_a_validation_error(data: bytes, fmt: str) -> None:
+    with pytest.raises(ValidationError) as caught:
+        decode_image(data)
+    assert not isinstance(caught.value, UnsupportedMediaTypeError)
+    assert fmt in str(caught.value)
+    assert caught.value.context == {"format": fmt}
+
+
+@pytest.mark.parametrize("data", [b"definitely not an image", b"%PDF-1.7\n...", b"\x00" * 64, b"<html></html>"])
+def test_non_images_are_unsupported_media_type(data: bytes) -> None:
+    with pytest.raises(UnsupportedMediaTypeError):
+        decode_image(data)
+
+
+@pytest.mark.parametrize("data", [b"definitely not an image", b"\xff\xd8\xff\xe0" + b"\x00" * 64])
+def test_decode_errors_never_show_a_python_repr(data: bytes) -> None:
+    with pytest.raises(ValidationError) as caught:
+        decode_image(data)
+    assert "0x" not in str(caught.value) and "BytesIO" not in str(caught.value)
+
+
+def test_sniff_format() -> None:
+    assert sniff_format(png_bytes()) == "PNG"
+    assert sniff_format(b"II*\x00rest") == "TIFF"
+    assert sniff_format(b"BM....") == "BMP"
+    assert sniff_format(b"hello") is None

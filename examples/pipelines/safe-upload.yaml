@@ -1,0 +1,22 @@
+# Moderate an upload; only if nothing is flagged, find faces and blur them.
+# A flagged upload stops after moderation (no faces, no blurred image).
+# Faces use conf 0.3: for blurring, a missed face costs more than an extra blur
+# (on the crowd bench photo 0.5 finds 7 of 8 faces, 0.3 all 8).
+version: 1
+name: safe-upload
+description: Moderate, then blur faces when the image is allowed.
+steps:
+  - id: safety
+    task: moderate
+  - id: faces
+    task: faces
+    options: {conf: 0.3}
+    when: {not: {flagged: {step: safety}}}
+  - id: blurred
+    transform: blur
+    image: input
+    targets: [{from: faces, padding: 0.25}]
+    when: {not: {flagged: {step: safety}}}
+output:
+  steps: [safety, faces, blurred]
+  annotated: {image: blurred, draw: []}

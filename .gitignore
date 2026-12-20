@@ -1,29 +1,71 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 *.egg
 build/
 dist/
+shim-dist/
 .venv/
+.venv-*/
 venv/
 env/
+
+# Tool caches and reports
 .pytest_cache/
-.coverage
-htmlcov/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Editors and OS
 .idea/
+.vscode/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Secrets: never committed
+.env
+.env.*
+*.pem
+*.key
+
+# Model weights and exports (downloaded into the user cache; never committed)
 *.pt
+*.pth
 *.onnx
+*.tflite
+*.task
+*.safetensors
+*.npy
+model-cache/
+scripts/export/out/
+staging/
+
+# Images, video and outputs from running examples, benchmarks and smoke tests
 *.jpg
+*.jpeg
 *.png
-annotated_output/
-*_annotated.jpg
-bus_annotated.jpg
-annotated_output.mp4
-.ruff_cache/
-test.py
-.gitignore
+*.webp
+*.heic
+*.mp4
+*.avi
+annotated*/
+*_annotated.*
+annotated.*
+out_*.json
+smoke-work/
+scripts/bench/data/
+
+# Scratch files and internal notes (keep these outside the repository)
+/test.py
+/scratch*/
+/scratch*.py
+/notes/
+/*PLAN*.md
+/docs/*PLAN*.md
+/*NOTES*.md
+/*.bat
+branch_structure.json

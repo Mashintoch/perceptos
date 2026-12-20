@@ -1,0 +1,109 @@
+{
+  "note": "Benchmark images. Licences read from the Wikimedia Commons API at fetch time. Images are not committed; run fetch_images.py to download them.",
+  "fetched": "2026-12-03",
+  "width": 1280,
+  "images": {
+    "street": {
+      "title": "File:Pedestrians on a crosswalk (Unsplash).jpg",
+      "purpose": "people, crossing, cars: detect/segment/classify/moderate/depth",
+      "licence": "CC0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "Gabriel Santiago gabrielssantiago",
+      "credit": "https://unsplash.com/photos/t--Oc97rSm8\nImage at the Wayback Machine\n\nGallery at the Wayback Machine",
+      "page": "https://commons.wikimedia.org/wiki/File:Pedestrians_on_a_crosswalk_(Unsplash).jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Pedestrians_on_a_crosswalk_%28Unsplash%29.jpg/1280px-Pedestrians_on_a_crosswalk_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original_size": [
+        5080,
+        3386
+      ],
+      "file": "street.jpg",
+      "bytes": 277676,
+      "sha256": "afea20c089264b1ed5a59494be12f251fc276ab22542054989e873003d39406d"
+    },
+    "storefront": {
+      "title": "File:Pellini Coffee storefront with parked scooter in Ningbo, China.jpg",
+      "purpose": "signage text and a scooter: ocr/detect/depth",
+      "licence": "CC0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "Wiki.cullin",
+      "credit": "Own work",
+      "page": "https://commons.wikimedia.org/wiki/File:Pellini_Coffee_storefront_with_parked_scooter_in_Ningbo,_China.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Pellini_Coffee_storefront_with_parked_scooter_in_Ningbo%2C_China.jpg/1280px-Pellini_Coffee_storefront_with_parked_scooter_in_Ningbo%2C_China.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original_size": [
+        3264,
+        2448
+      ],
+      "file": "storefront.jpg",
+      "bytes": 405334,
+      "sha256": "aea4318c1f9ac040e56a7d73c8e6544be501a1f0a107f89e75babf4688051d15"
+    },
+    "sign": {
+      "title": "File:Senator Restaurant neon sign and storefront - Toronto, Canada.jpg",
+      "purpose": "neon and painted text: ocr",
+      "licence": "CC0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "author": "Wiki.cullin",
+      "credit": "Own work",
+      "page": "https://commons.wikimedia.org/wiki/File:Senator_Restaurant_neon_sign_and_storefront_-_Toronto,_Canada.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Senator_Restaurant_neon_sign_and_storefront_-_Toronto%2C_Canada.jpg/1280px-Senator_Restaurant_neon_sign_and_storefront_-_Toronto%2C_Canada.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original_size": [
+        2788,
+        3401
+      ],
+      "file": "sign.jpg",
+      "bytes": 664694,
+      "sha256": "2a863cbacbf2227a7fc381921d70b81666ad06c3d3361bf1584559a8db803f81"
+    },
+    "group": {
+      "title": "File:Group selfie (15843999891).jpg",
+      "purpose": "several close faces: faces",
+      "licence": "Public domain",
+      "licence_url": "",
+      "author": "US Air Force from USA",
+      "credit": "Group selfie",
+      "page": "https://commons.wikimedia.org/wiki/File:Group_selfie_(15843999891).jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Group_selfie_%2815843999891%29.jpg/1280px-Group_selfie_%2815843999891%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original_size": [
+        3000,
+        2096
+      ],
+      "file": "group.jpg",
+      "bytes": 274690,
+      "sha256": "a5ec3dfc028c8bc1c34e1352418ebcca481a07463f9d4ba10d6e077c0118c229"
+    },
+    "crowd": {
+      "title": "File:NASA Group 21.jpg",
+      "purpose": "many small faces in rows: faces/detect",
+      "licence": "Public domain",
+      "licence_url": "",
+      "author": "Mark Sowa",
+      "credit": "https://www.nasa.gov/astronauts/2013astroclass.html",
+      "page": "https://commons.wikimedia.org/wiki/File:NASA_Group_21.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/NASA_Group_21.jpg/1280px-NASA_Group_21.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original_size": [
+        4559,
+        3039
+      ],
+      "file": "crowd.jpg",
+      "bytes": 250021,
+      "sha256": "da7b0de4b4a69fe0998dfa76f7bb317b9694b9c060dc0ac3214e79acb86d6ecf"
+    },
+    "runner": {
+      "title": "File:Running in a park in Brussels - 2023 - P060598-109033.jpg",
+      "purpose": "one full-body person: pose",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "author": "European Commission (Christophe Licoppe)",
+      "credit": "Audiovisual Service",
+      "page": "https://commons.wikimedia.org/wiki/File:Running_in_a_park_in_Brussels_-_2023_-_P060598-109033.jpg",
+      "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Running_in_a_park_in_Brussels_-_2023_-_P060598-109033.jpg/1280px-Running_in_a_park_in_Brussels_-_2023_-_P060598-109033.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "original_size": [
+        2667,
+        4000
+      ],
+      "file": "runner.jpg",
+      "bytes": 393041,
+      "sha256": "24801c429d04fa21f77a66d5497607bb88e43f97c8fd8a9a25d6b7bcb92e2386"
+    }
+  }
+}

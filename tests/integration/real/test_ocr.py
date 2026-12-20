@@ -5,9 +5,9 @@ import shutil
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from horasis.backend.easyocr_adapter import EasyOCRAdapter
-from horasis.backend.tesseract_adapter import TesseractAdapter
-from horasis.foundation.schemas import OcrResult
+from perceptos.backend.easyocr_adapter import EasyOCRAdapter
+from perceptos.backend.tesseract_adapter import TesseractAdapter
+from perceptos.foundation.schemas import OcrResult
 
 from .common import KEY, assert_box_in_bounds, assert_confidence, make_client
 
@@ -34,7 +34,7 @@ def check(result: OcrResult) -> None:
 
 
 def test_tesseract_reads_rendered_text() -> None:
-    pytest.importorskip("pytesseract", reason="needs pytesseract (horasis[ocr])")
+    pytest.importorskip("pytesseract", reason="needs pytesseract (perceptos[ocr])")
     if shutil.which("tesseract") is None:
         pytest.skip("the tesseract binary is not installed")
     client = make_client(TesseractAdapter())
@@ -42,6 +42,6 @@ def test_tesseract_reads_rendered_text() -> None:
 
 
 def test_easyocr_reads_rendered_text() -> None:
-    pytest.importorskip("easyocr", reason="needs easyocr (horasis[ocr])")
+    pytest.importorskip("easyocr", reason="needs easyocr (perceptos[ocr])")
     client = make_client(EasyOCRAdapter(gpu=False))
     check(client.ocr.extract_text(render_text(), api_key=KEY, backend="easyocr"))

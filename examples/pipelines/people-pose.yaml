@@ -1,0 +1,16 @@
+# Detect people, then run pose on each person's crop. Pose needs context around the body:
+# padding 0.5 poses 16 of 21 people on the bench photos, 0.1 only 14.
+version: 1
+name: people-pose
+description: Detect people and estimate a 33-keypoint pose per person crop.
+steps:
+  - id: people
+    task: detect
+    options: {classes: [person], conf: 0.4}
+  - id: poses
+    task: pose
+    crops: {from: people, filter: {min_score: 0.5, min_area: 4000, top_k: 8}, padding: 0.5}
+    options: {max_det: 1}
+output:
+  steps: [people, poses]
+  annotated: {draw: [poses]}
