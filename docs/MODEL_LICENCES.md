@@ -9,9 +9,44 @@ This is an engineering summary with sources, not legal advice. If you use percep
 commercially, have your own counsel read it, especially the Amber rows. Last checked
 2026-12-03 against the sources linked below.
 
-The per-model table (licence, class, commercial-safe flag, extra, training data) is in the
-[README](../README.md#model-licence-table) and in `perceptos models list`; both come from the
+The [per-model table](#all-models) below and `perceptos models list` both come from the
 registry in `src/perceptos/models/spec.py`.
+
+## All models
+
+Every model the registry knows. Amber models have permissive weights but research-only or
+undisclosed training data.
+
+| Model id | Tasks | Weights licence | Class | Commercial-safe | Install | Training data |
+|---|---|---|---|---|---|---|
+| [`rfdetr-nano`](https://github.com/roboflow/rf-detr) | detect | [Apache-2.0](https://github.com/roboflow/rf-detr/blob/develop/LICENSE) | Amber | yes | default | DINOv2 backbone; Objects365 (academic only) with SAM2 pseudo-masks; COCO fine-tune |
+| [`rfdetr-small`](https://github.com/roboflow/rf-detr) | detect | [Apache-2.0](https://github.com/roboflow/rf-detr/blob/develop/LICENSE) | Amber | yes | build locally (`scripts/export`) | DINOv2 backbone; Objects365 (academic only) with SAM2 pseudo-masks; COCO fine-tune |
+| [`rfdetr-seg-nano`](https://github.com/roboflow/rf-detr) | segment | [Apache-2.0](https://github.com/roboflow/rf-detr/blob/develop/LICENSE) | Amber | yes | default | DINOv2 backbone; Objects365 (academic only) with SAM2 pseudo-masks; COCO fine-tune |
+| [`siglip2-base-224`](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) | classify, moderate | [Apache-2.0](https://huggingface.co/google/siglip2-base-patch16-224) | Amber | yes | default | WebLI (web-scraped image-text pairs; no consent or licence statement) |
+| [`ppocrv5-mobile`](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx) | ocr | [Apache-2.0](https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE) | Amber | yes | default | PDFs, e-books, synthesis and ERNIE auto-labels; sources not disclosed |
+| [`blazeface-full-range`](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) | face | [Apache-2.0](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Full%20Range).pdf) | Green | yes | default | 100K+ consented images (Google) |
+| [`marqo-nsfw-384`](https://huggingface.co/Marqo/nsfw-image-detection-384) | moderate | [Apache-2.0](https://huggingface.co/Marqo/nsfw-image-detection-384) | Amber | yes | default | Undisclosed fine-tune dataset; base ViT-Tiny pre-trained on ImageNet-21k/1k (augreg) |
+| [`mediapipe-pose-full`](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) | pose | [Apache-2.0](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf) | Amber | yes | default | 30K consented images; 85K fitness images of unstated source |
+| [`depth-anything-v2-small`](https://huggingface.co/onnx-community/depth-anything-v2-small) | depth | [Apache-2.0](https://github.com/DepthAnything/Depth-Anything-V2/blob/main/LICENSE) | Amber | yes | default | Synthetic labels + 62M real unlabeled images including SA-1B (research only) |
+| [`yunet`](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | face | [MIT](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | Amber | **no** | `perceptos[yunet]` | WIDER FACE (CC BY-NC-ND); local extra only, not served by PerceptOS Cloud |
+| [`ultralytics-yolo11`](https://github.com/ultralytics/ultralytics) | detect, classify, segment, pose | [AGPL-3.0](https://github.com/ultralytics/ultralytics/blob/main/LICENSE) | Red | **no** | `perceptos[ultralytics]` | COCO / ImageNet |
+| [`deepface-demographics`](https://github.com/serengil/deepface) | demographics | [MIT code; model weights inherit their own terms](https://github.com/serengil/deepface) | Red | **no** | `perceptos[deepface]` | Age models usually trained on IMDB-WIKI (academic research only) |
+| [`insightface-scrfd`](https://github.com/deepinsight/insightface) | face | [Non-commercial research only (weights)](https://github.com/deepinsight/insightface) | Red | **no** | `perceptos[insightface]` | WIDER FACE (CC BY-NC-ND) |
+| [`depth-anything-v2-base`](https://huggingface.co/onnx-community/depth-anything-v2-base) | depth | [CC-BY-NC-4.0](https://github.com/DepthAnything/Depth-Anything-V2#license) | Red | **no** | `perceptos[noncommercial]` | As V2 Small; the Base weights themselves are non-commercial |
+
+## Restricted extras
+
+These are never defaults. Each one warns once per process when its model loads,
+`perceptos serve` refuses them unless `PERCEPTOS_ALLOW_NONCOMMERCIAL=1`, and PerceptOS Cloud
+never serves them. Check the licence before any commercial or networked use.
+
+| Extra | Model | Class | Why it is restricted |
+|---|---|---|---|
+| `perceptos[ultralytics]` | Ultralytics YOLO11 (`UltralyticsAdapter`) | Red | AGPL-3.0: serving it over a network obliges you to publish your source |
+| `perceptos[deepface]` | DeepFace age/gender (`perceptos.backend.restricted.deepface`) | Red | Weights inherit their data's terms (IMDB-WIKI: academic research only). Not part of detect |
+| `perceptos[insightface]` | InsightFace SCRFD (`InsightFaceAdapter`) | Red | Pretrained packs are "for non-commercial research purposes only" |
+| `perceptos[yunet]` | YuNet 2023mar (`YuNetFaceAdapter`) | Amber, not commercial-safe | MIT weights, but trained on WIDER FACE (CC BY-NC-ND) |
+| `perceptos[noncommercial]` | Non-commercial weights, e.g. `depth-anything-v2-base` | Red | CC BY-NC 4.0 weights |
 
 ## Licence classes
 

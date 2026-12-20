@@ -3,6 +3,14 @@
 All notable changes to perceptos (formerly horasis) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1] - 2026-12-20
+
+### Documentation
+
+- Rewritten README; CONTRIBUTING added. Long reference material moved to `docs/`
+  (`usage.md`, `pipelines.md`, `server.md`; the per-model table is now in
+  `MODEL_LICENCES.md`).
+
 ## [1.0.0] - 2026-12-20
 
 The first release of **perceptos** (PerceptOS Engine), the successor to horasis 1.0.1.
