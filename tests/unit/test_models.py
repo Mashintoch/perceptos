@@ -326,6 +326,43 @@ def test_models_pull_defaults_all_and_prepare(
     capsys.readouterr()
 
 
+def test_models_pull_explains_missing_linux_graphics_libraries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A headless Linux box without libEGL gets the packages to install, not a traceback."""
+    from types import SimpleNamespace
+
+    from perceptos.backend.runners import simple
+
+    model = tmp_path / "blaze_face_full_range.tflite"
+    model.write_bytes(b"tflite")
+
+    def create_from_options(options: object) -> None:
+        raise OSError("libEGL.so.1: cannot open shared object file: No such file or directory")
+
+    vision = SimpleNamespace(
+        FaceDetector=SimpleNamespace(create_from_options=create_from_options),
+        FaceDetectorOptions=lambda **kw: kw,
+        RunningMode=SimpleNamespace(IMAGE="image"),
+    )
+    monkeypatch.setattr(simple, "_mediapipe", lambda: (object(), lambda **kw: kw, vision))
+    monkeypatch.setattr(models, "pull", lambda mid, force=False: None)
+    monkeypatch.setattr(models, "verify", lambda mid: True)
+    monkeypatch.setattr(models, "ensure", lambda mid, auto_download=True: {model.name: model})
+
+    assert cli.main(["models", "pull", "blazeface-full-range"]) == 1
+    out = capsys.readouterr().out
+    assert "blazeface-full-range: FAILED: mediapipe could not load a system graphics library (libEGL.so.1" in out
+    assert "sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libgl1" in out
+
+
+def test_mediapipe_other_os_errors_pass_through() -> None:
+    from perceptos.backend.runners.simple import _mediapipe_native
+
+    with pytest.raises(OSError, match="disk full"), _mediapipe_native():
+        raise OSError("disk full")
+
+
 def test_siglip_precompute_caches_label_embeddings() -> None:
     from perceptos.backend.runners.siglip import SiglipRunner
 

@@ -40,6 +40,11 @@ The base install brings `onnxruntime`, `mediapipe`, `rapidocr`, `tokenizers` and
 `pillow-heif` (rapidocr and mediapipe bring OpenCV). Model weights are **not** in the package: each downloads on first use into
 the cache and is checked against its SHA-256 (see [Models](#models-licences-and-the-cache)).
 
+**Linux:** MediaPipe (face and pose) loads the system EGL/GLES/GL libraries, which headless
+servers and slim containers often lack. On Debian/Ubuntu:
+`sudo apt-get install -y libegl1 libgles2 libgl1`. Without them, the face and pose models
+fail to load with an error that names these packages.
+
 ### Extras
 
 | Extra | Adds | Licence notes |

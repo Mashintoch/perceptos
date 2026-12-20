@@ -66,3 +66,27 @@ def test_exports_are_hosted_on_the_public_bucket() -> None:
     for model_id in ("rfdetr-nano", "rfdetr-seg-nano", "marqo-nsfw-384"):
         file = REGISTRY[model_id].files[0]
         assert file.url == f"https://perceptos-models.mashintoch.com/{model_id}/{file.sha256}/model.onnx"
+
+
+def test_url_check_script_needs_no_perceptos_dependencies() -> None:
+    """publish.yml runs the URL check before installing anything (only the stdlib is there)."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[2] / "scripts" / "check_model_urls.py"
+    code = (
+        "import importlib.abc, runpy, sys\n"
+        "class Block(importlib.abc.MetaPathFinder):\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name.split('.')[0] in {'perceptos', 'pydantic', 'numpy', 'yaml'}:\n"
+        "            raise ImportError(f'blocked: {name}')\n"
+        "sys.meta_path.insert(0, Block())\n"
+        f"sys.argv = [{str(script)!r}, '--help']\n"
+        f"runpy.run_path({str(script)!r}, run_name='__main__')\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert "--quick" in result.stdout

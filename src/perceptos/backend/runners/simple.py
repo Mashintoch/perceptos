@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import base64
 import io
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -162,10 +165,33 @@ BLAZEFACE_KEYPOINTS = (
 )
 
 
+#: Linux packages (Debian/Ubuntu names) for the EGL/GLES/GL libraries MediaPipe's native
+#: code loads; headless servers and slim containers often lack them.
+MEDIAPIPE_LINUX_PACKAGES = ("libegl1", "libgles2", "libgl1")
+_GL_LIBRARY = re.compile(r"lib(?:EGL|GLES|GL)\b")
+
+
+@contextmanager
+def _mediapipe_native() -> Iterator[None]:
+    """Turn MediaPipe's "libEGL.so.1: cannot open shared object file" into a clear error."""
+    try:
+        yield
+    except OSError as exc:
+        if not _GL_LIBRARY.search(str(exc)):
+            raise
+        packages = " ".join(MEDIAPIPE_LINUX_PACKAGES)
+        raise BackendUnavailableError(
+            f"mediapipe could not load a system graphics library ({exc}). "
+            f"Install {packages}; on Debian/Ubuntu: "
+            f"sudo apt-get update && sudo apt-get install -y {packages}"
+        ) from exc
+
+
 def _mediapipe() -> tuple[Any, Any, Any]:
     try:
-        import mediapipe as mp
-        from mediapipe.tasks.python import BaseOptions, vision
+        with _mediapipe_native():
+            import mediapipe as mp
+            from mediapipe.tasks.python import BaseOptions, vision
     except ImportError as exc:
         raise BackendUnavailableError(
             "mediapipe is missing; it is part of the base install: pip install perceptos"
@@ -185,13 +211,14 @@ class BlazeFaceRunner(Runner):
     def _load(self, paths: dict[str, Path]) -> None:
         mp, BaseOptions, vision = _mediapipe()
         self._mp = mp
-        self._detector = vision.FaceDetector.create_from_options(
-            vision.FaceDetectorOptions(
-                base_options=BaseOptions(model_asset_buffer=paths["blaze_face_full_range.tflite"].read_bytes()),
-                running_mode=vision.RunningMode.IMAGE,
-                min_detection_confidence=self.MIN_SCORE,
+        with _mediapipe_native():
+            self._detector = vision.FaceDetector.create_from_options(
+                vision.FaceDetectorOptions(
+                    base_options=BaseOptions(model_asset_buffer=paths["blaze_face_full_range.tflite"].read_bytes()),
+                    running_mode=vision.RunningMode.IMAGE,
+                    min_detection_confidence=self.MIN_SCORE,
+                )
             )
-        )
 
     def faces(self, pil: Any, *, conf: float = 0.5, landmarks: bool = True) -> list[Face]:
         self.load()
@@ -228,14 +255,15 @@ class MediaPipePoseRunner(Runner):
     def _load(self, paths: dict[str, Path]) -> None:
         mp, BaseOptions, vision = _mediapipe()
         self._mp = mp
-        self._landmarker = vision.PoseLandmarker.create_from_options(
-            vision.PoseLandmarkerOptions(
-                base_options=BaseOptions(model_asset_buffer=paths["pose_landmarker_full.task"].read_bytes()),
-                running_mode=vision.RunningMode.IMAGE,
-                num_poses=1,
-                output_segmentation_masks=False,
+        with _mediapipe_native():
+            self._landmarker = vision.PoseLandmarker.create_from_options(
+                vision.PoseLandmarkerOptions(
+                    base_options=BaseOptions(model_asset_buffer=paths["pose_landmarker_full.task"].read_bytes()),
+                    running_mode=vision.RunningMode.IMAGE,
+                    num_poses=1,
+                    output_segmentation_masks=False,
+                )
             )
-        )
 
     def keypoints(self, pil: Any, *, offset: tuple[float, float] = (0.0, 0.0)) -> list[Keypoint] | None:
         """Return the 33 keypoints of the most prominent person in `pil`, shifted by `offset`."""
