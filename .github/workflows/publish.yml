@@ -1,63 +1,105 @@
 name: publish
 
-# Tag push (v1.2.3) -> build -> PyPI (waits for approval on the `pypi` environment).
-# Manual run (Actions > publish > Run workflow) -> build -> TestPyPI.
+# Trusted publishing (OIDC); no API tokens are stored anywhere.
+#
+#   v1.0.0rc1, v1.0.0b2, v1.0.0a1  -> TestPyPI   (environment `testpypi`)
+#   v1.0.0                         -> PyPI       (environment `pypi`, needs approval)
+#
+# A pre-release tag must match __version__ up to its suffix (v1.0.0rc1 for "1.0.0");
+# the build stamps the full tag version into the workspace, so rehearsals need no commit.
+# A final tag must equal __version__ exactly. Before any upload: twine check, dist
+# contents, every model URL downloads and matches its SHA-256, and the clean-install
+# smoke test passes on Linux, Windows and macOS for every supported Python.
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install --upgrade pip build twine packaging
 
-      - name: Install build tools
-        run: python -m pip install --upgrade build twine
-
-      - name: Build sdist and wheel
-        run: python -m build
-
-      - name: Check distributions
-        run: twine check dist/*
-
-      - name: Tag must match package version
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Tag must match __version__
+        id: version
         run: |
-          expected="dist/horasis-${GITHUB_REF_NAME#v}-py3-none-any.whl"
-          if [ ! -f "$expected" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match the built version:"
-            ls dist/
-            exit 1
-          fi
+          python - <<'EOF'
+          import os, pathlib, re, sys
+          from packaging.version import Version
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          init = pathlib.Path("src/perceptos/__init__.py")
+          text = init.read_text(encoding="utf-8")
+          current = re.search(r'^__version__ = "([^"]+)"', text, re.M).group(1)
+          v = Version(tag)
+          if str(v) != tag:
+              sys.exit(f"tag v{tag} is not a canonical version (expected v{v})")
+          if v.is_prerelease:
+              if v.base_version != current:
+                  sys.exit(f"tag v{tag} does not match __version__ {current}")
+              init.write_text(text.replace(f'"{current}"', f'"{tag}"', 1), encoding="utf-8")
+          elif tag != current:
+              sys.exit(f"tag v{tag} does not match __version__ {current}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={tag}\nprerelease={'true' if v.is_prerelease else 'false'}\n")
+          print(f"building perceptos {tag} (prerelease={v.is_prerelease})")
+          EOF
 
-      - name: Smoke-test the wheel in a clean venv
+      - name: Build sdist and wheel (reproducible)
+        # SOURCE_DATE_EPOCH = the tag's commit time and the build backend pinned in
+        # .github/build-constraints.txt, so `git archive v1.0.0` built the same way anywhere
+        # (PerceptOS Cloud's scripts/build-engine-wheel.ps1) gives the same files.
+        # The backend is installed explicitly and the build runs without isolation: from pip
+        # 26.2, PIP_CONSTRAINT no longer constrains an isolated build's backend.
         run: |
-          python -m venv /tmp/smoke
-          /tmp/smoke/bin/pip install dist/*.whl
-          /tmp/smoke/bin/horasis --version
-          /tmp/smoke/bin/python -c "from horasis import Config; Config()"
-          if /tmp/smoke/bin/pip show torch >/dev/null 2>&1; then
-            echo "Core install pulled in torch"; exit 1
-          fi
-
+          python -m pip install -r .github/build-constraints.txt
+          python -m pip show setuptools wheel | grep -E '^(Name|Version)'
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct HEAD)
+          echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
+          python -m build --sdist --wheel --no-isolation
+          sha256sum dist/*
+      - run: twine check --strict dist/*
+      - name: Check what the distributions contain
+        run: python scripts/check_dist.py dist
+      - name: Built version matches the tag
+        run: test -f "dist/perceptos-${{ steps.version.outputs.version }}-py3-none-any.whl"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
 
-  testpypi:
-    if: github.event_name == 'workflow_dispatch'
+  model-urls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Every registry URL downloads and matches its SHA-256
+        run: python scripts/check_model_urls.py
+
+  smoke:
     needs: build
+    uses: ./.github/workflows/smoke.yml
+    with:
+      artifact: dist
+
+  testpypi:
+    if: needs.build.outputs.prerelease == 'true'
+    needs: [build, model-urls, smoke]
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/project/horasis/
+      url: https://test.pypi.org/project/perceptos/${{ needs.build.outputs.version }}/
     permissions:
       id-token: write
     steps:
@@ -70,12 +112,12 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    if: needs.build.outputs.prerelease == 'false'
+    needs: [build, model-urls, smoke]
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/horasis/
+      url: https://pypi.org/project/perceptos/${{ needs.build.outputs.version }}/
     permissions:
       id-token: write
     steps:

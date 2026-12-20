@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from horasis.foundation import imaging
-from horasis.foundation.config import InputPolicy
-from horasis.foundation.errors import ValidationError
+from perceptos.foundation import imaging
+from perceptos.foundation.config import InputPolicy
+from perceptos.foundation.errors import ValidationError
 from tests.conftest import png_bytes
 
 PUBLIC = "93.184.216.34"

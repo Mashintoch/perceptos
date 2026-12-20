@@ -1,0 +1,18 @@
+# Blur text on vehicles (number plates, fleet markings): detect vehicles, read text
+# inside each vehicle crop, blur every text region found.
+version: 1
+name: plate-blur
+description: Detect vehicles, find text regions inside them, blur those regions.
+steps:
+  - id: vehicles
+    task: detect
+    options: {classes: [car, truck, bus, motorcycle], conf: 0.4}
+  - id: text
+    task: ocr
+    crops: {from: vehicles, filter: {min_area: 2500, top_k: 12}, padding: 0.05}
+  - id: blurred
+    transform: blur
+    targets: [{from: text, padding: 0.15}]
+output:
+  steps: [vehicles, text, blurred]
+  annotated: {image: blurred, draw: [vehicles]}

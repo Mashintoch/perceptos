@@ -1,9 +1,9 @@
 # Writing a backend plugin
 
 A backend turns an image into a result. You can ship one as a separate
-package; horasis finds it through a Python entry point and routes work to it
+package; perceptos finds it through a Python entry point and routes work to it
 like a built-in backend. A plugin imports only from the foundation and backend
-layers (`Image`, the `Result` subclasses, `Backend`, `HorasisError`), never from
+layers (`Image`, the `Result` subclasses, `Backend`, `PerceptosError`), never from
 access control or the public API.
 
 ## 1. Implement `Backend`
@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import time
 
-from horasis.backend.base import Backend
-from horasis.foundation.imaging import load_rgb
-from horasis.foundation.schemas import (
+from perceptos.backend.base import Backend
+from perceptos.foundation.imaging import load_rgb
+from perceptos.foundation.schemas import (
     BoundingBox, Detection, DetectionResult, Confidence, Image, Task, Result,
 )
-from horasis.foundation.errors import AdapterError, BackendUnavailableError, HorasisError
+from perceptos.foundation.errors import AdapterError, BackendUnavailableError, PerceptosError
 
 
 class MyDetector(Backend):
@@ -51,7 +51,7 @@ class MyDetector(Backend):
                     for b in boxes
                 ],
             )
-        except HorasisError:
+        except PerceptosError:
             raise
         except Exception as exc:
             raise AdapterError(f"{self.name} failed: {exc}") from exc
@@ -79,7 +79,7 @@ class MyDetector(Backend):
   `SegmentationResult` or `PoseResult`. Set `backend=self.name`.
 * Read pixels with `load_rgb(image)`, never from `image.path` or `image.data`,
   so size limits, format checks and EXIF orientation apply.
-* Raise only `HorasisError` subclasses: `BackendUnavailableError` for a missing
+* Raise only `PerceptosError` subclasses: `BackendUnavailableError` for a missing
   dependency, model file or unsupported task (say how to fix it), and
   `AdapterError` for failures during inference. Do not let a raw exception or a
   library object escape the backend layer.
@@ -100,7 +100,7 @@ class MyDetector(Backend):
 
 ```toml
 # your package's pyproject.toml
-[project.entry-points."horasis.backends"]
+[project.entry-points."perceptos.backends"]
 my_detector = "my_package.adapter:MyDetector"
 ```
 
@@ -110,8 +110,8 @@ parameters defaults, or point it at a small factory function.
 ## 3. Use it
 
 ```python
-from horasis import Config, Client
-from horasis.plugins import PluginLoader
+from perceptos import Config, Client
+from perceptos.plugins import PluginLoader
 
 client = Client.build(config=Config(backend_order={"detect": ["my_detector"]}))
 PluginLoader().discover(client.registry)                 # skips plugins that fail to load
@@ -120,7 +120,7 @@ client.detection.detect("photo.jpg", api_key=key, backend="ultralytics")  # per-
 ```
 
 Pass `strict=True` to `discover` to make a broken plugin an error instead of
-skipping it. `horasis backends` lists built-in and plugin backends and reports
+skipping it. `perceptos backends` lists built-in and plugin backends and reports
 plugins that failed to load.
 
 Routing order is: explicit `backend=` -> `Config.backend_order[task]` ->

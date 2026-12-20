@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.backend.moderation_adapter import TransformersModerationAdapter
-from horasis.foundation.schemas import ModerationResult
+from perceptos.backend.moderation_adapter import TransformersModerationAdapter
+from perceptos.foundation.schemas import ModerationResult
 
 from .common import KEY, assert_confidence, assert_is_name, make_client, sample_image
 
 pytestmark = pytest.mark.integration
-pytest.importorskip("transformers", reason="needs horasis[moderation]")
-pytest.importorskip("torch", reason="needs horasis[moderation]")
+pytest.importorskip("transformers", reason="needs perceptos[moderation]")
+pytest.importorskip("torch", reason="needs perceptos[moderation]")
 
 
 def test_moderation_labels_are_named_and_benign_image_not_flagged() -> None:

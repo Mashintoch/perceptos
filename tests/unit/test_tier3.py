@@ -14,13 +14,13 @@ import numpy as np
 import pytest
 from PIL import Image as PILImage
 
-from horasis import AsyncClient, Client
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation import frames
-from horasis.foundation.config import Config, QuotaRule, TierRule
-from horasis.foundation.errors import (
+from perceptos import AsyncClient, Client
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation import frames
+from perceptos.foundation.config import Config, QuotaRule, TierRule
+from perceptos.foundation.errors import (
     AdapterError,
     BackendUnavailableError,
     InvalidApiKeyError,
@@ -28,8 +28,8 @@ from horasis.foundation.errors import (
     QuotaExceededError,
     ValidationError,
 )
-from horasis.foundation.frames import iter_frames
-from horasis.foundation.schemas import (
+from perceptos.foundation.frames import iter_frames
+from perceptos.foundation.schemas import (
     BoundingBox,
     ClassificationEntry,
     ClassificationResult,
@@ -45,10 +45,10 @@ from horasis.foundation.schemas import (
     TextRegion,
     VideoDetectionResult,
 )
-from horasis.foundation.telemetry import OTelTelemetry
-from horasis.orchestration.builtin_hooks import LoggingHook, TimingHook
-from horasis.orchestration.hooks import HookEvent, Hooks
-from horasis.orchestration.pipeline import Pipeline
+from perceptos.foundation.telemetry import OTelTelemetry
+from perceptos.orchestration.builtin_hooks import LoggingHook, TimingHook
+from perceptos.orchestration.hooks import HookEvent, Hooks
+from perceptos.orchestration.pipeline import Pipeline
 from tests.conftest import FakeBackend, png_bytes
 
 
@@ -239,7 +239,7 @@ def test_hooks_can_be_removed() -> None:
 def test_logging_hook(caplog: pytest.LogCaptureFixture) -> None:
     hooks = Hooks()
     LoggingHook(level=logging.INFO).attach(hooks)
-    with caplog.at_level(logging.INFO, logger="horasis.pipeline"):
+    with caplog.at_level(logging.INFO, logger="perceptos.pipeline"):
         _pipeline(hooks=hooks).run(Task.DETECT, IMG)
         with pytest.raises(AdapterError):
             _pipeline(Exploding(), hooks).run(Task.DETECT, IMG)
@@ -419,7 +419,7 @@ def test_client_stream_charges_per_processed_frame(monkeypatch: pytest.MonkeyPat
         for i in range(0, 20, kw["every_n_frames"]):
             yield i, i / 10, np.zeros((6, 8, 3), dtype=np.uint8)
 
-    monkeypatch.setattr("horasis.api.client.iter_frames", fake_iter)
+    monkeypatch.setattr("perceptos.api.client.iter_frames", fake_iter)
     client = make_client(limit=2)
     got: list[Any] = []
     with pytest.raises(QuotaExceededError):
@@ -492,7 +492,7 @@ def test_device_setting_reaches_backends() -> None:
 
 
 def test_ultralytics_device_option() -> None:
-    from horasis.backend.ultralytics_adapter import UltralyticsAdapter
+    from perceptos.backend.ultralytics_adapter import UltralyticsAdapter
 
     adapter = UltralyticsAdapter()
     assert adapter._with_device({"conf": 0.3}) == {"conf": 0.3}  # auto: leave it to Ultralytics
@@ -563,7 +563,7 @@ def test_async_batch_runs_items_concurrently_and_stream_iterates(
         for i in range(3):
             yield i, float(i), np.zeros((4, 4, 3), dtype=np.uint8)
 
-    monkeypatch.setattr("horasis.api.client.iter_frames", fake_iter)
+    monkeypatch.setattr("perceptos.api.client.iter_frames", fake_iter)
 
     async def scenario() -> None:
         async with AsyncClient(make_client()) as client:
@@ -643,11 +643,11 @@ def test_otel_emits_spans_and_metrics_through_the_client() -> None:
         client.detection.detect(png_bytes(), api_key="k", backend="bad")
 
     ok, failed = tracer.spans
-    assert ok.name == "horasis.detect" and ok.ended and ok.attributes["horasis.backend"] == "fake"
+    assert ok.name == "perceptos.detect" and ok.ended and ok.attributes["perceptos.backend"] == "fake"
     assert failed.ended and isinstance(failed.exceptions[0], AdapterError)
-    assert len(meter.made["horasis.calls"].points) == 2
-    assert len(meter.made["horasis.latency_ms"].points) == 1
-    assert meter.made["horasis.errors"].points[0][1]["horasis.error"] == "AdapterError"
+    assert len(meter.made["perceptos.calls"].points) == 2
+    assert len(meter.made["perceptos.latency_ms"].points) == 1
+    assert meter.made["perceptos.errors"].points[0][1]["perceptos.error"] == "AdapterError"
 
 
 def test_otel_is_a_noop_without_the_package(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -664,5 +664,5 @@ def test_otel_is_a_noop_without_the_package(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_frames_module_requires_opencv_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "cv2", None)
-    with pytest.raises(Exception, match="horasis\\[video\\]"):
+    with pytest.raises(Exception, match="perceptos\\[video\\]"):
         list(frames.iter_frames("v.mp4"))

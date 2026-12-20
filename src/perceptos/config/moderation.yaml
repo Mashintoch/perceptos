@@ -1,0 +1,20 @@
+# Moderation flag thresholds per category (beta). A label is flagged when its score is at
+# or above its threshold. Scores: nsfw = Marqo NSFW-384 P(nsfw); the other categories =
+# SigLIP 2's native sigmoid probability for the category's best prompt.
+#
+# NOT CALIBRATED. These are placeholders. SigLIP's native scores are small (a clean street
+# photo scores ~0.000 on every category), so 0.5 effectively never flags the SigLIP
+# categories until real thresholds are set. Produce them with:
+#     python scripts/calibrate/moderation.py <labelled folder> --out <this file>
+# Override at runtime with PERCEPTOS_MODERATION_FILE (same format), or per call with the
+# `thresholds` option.
+version: 1
+calibrated: false
+source: "placeholder: not calibrated"
+thresholds:
+  nsfw: 0.5
+  violence: 0.5
+  weapons: 0.5
+  drugs: 0.5
+  gore: 0.5
+  hate_symbols: 0.5

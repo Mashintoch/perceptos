@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.config import Config
-from horasis.foundation.errors import BackendUnavailableError, NoBackendError
-from horasis.foundation.schemas import Task
-from horasis.orchestration.pipeline import Pipeline
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.config import Config
+from perceptos.foundation.errors import BackendUnavailableError, NoBackendError
+from perceptos.foundation.schemas import Task
+from perceptos.orchestration.pipeline import Pipeline
 from tests.conftest import FakeBackend, png_bytes
 
 
@@ -61,7 +61,7 @@ def test_no_backend_error_is_clear_and_structured() -> None:
         t.resolve(Task.OCR, preferred=None, default="det")
     err = info.value
     assert isinstance(err, BackendUnavailableError)
-    assert "'ocr'" in err.message and "det" in err.message and "horasis[ocr]" in err.message
+    assert "'ocr'" in err.message and "det" in err.message and "perceptos[ocr]" in err.message
     assert err.context["registered"] == ["det"]
 
 
@@ -73,7 +73,7 @@ def test_pipeline_routes_by_config_backend_order_and_fallback() -> None:
     )
     main, secondary, tertiary = FakeBackend("main"), FakeBackend("secondary"), FakeBackend("tertiary")
     pipeline = Pipeline(config=config, registry=_registry(main, secondary, tertiary))
-    from horasis.foundation.schemas import Image
+    from perceptos.foundation.schemas import Image
 
     image = Image.from_bytes(png_bytes())
     assert pipeline.run(Task.OCR, image).backend == "secondary"

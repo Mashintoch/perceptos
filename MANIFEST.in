@@ -1,0 +1,5 @@
+include CHANGELOG.md NOTICE LICENSE
+include docs/MODEL_LICENCES.md docs/plugins.md
+prune shim
+prune scripts
+global-exclude *.py[cod] __pycache__ *.onnx *.pt

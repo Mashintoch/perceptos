@@ -1,6 +1,6 @@
 """Face detection: boxes and landmarks only; nobody is identified.
 
-    pip install 'horasis[face]'
+    pip install perceptos
     # download face_detection_yunet_2023mar.onnx from the OpenCV Zoo, then:
     python examples/faces.py group.jpg yunet.onnx
 """
@@ -20,8 +20,8 @@ def run(client, key, image):
 
 
 if __name__ == "__main__":
-    from horasis.backend import YuNetFaceAdapter
+    from perceptos.backend import YuNetFaceAdapter
 
-    model = sys.argv[2] if len(sys.argv) > 2 else None  # else the HORASIS_YUNET_MODEL env var
+    model = sys.argv[2] if len(sys.argv) > 2 else None  # else the PERCEPTOS_YUNET_MODEL env var
     client, key = demo_client(backends=[YuNetFaceAdapter(model_path=model)])
     run(client, key, image_argument())

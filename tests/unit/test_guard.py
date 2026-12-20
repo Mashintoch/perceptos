@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.access.guard import AccessContext, requires_access
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.foundation.config import Config, QuotaRule, TierRule
-from horasis.foundation.errors import (
+from perceptos.access.guard import AccessContext, requires_access
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.foundation.config import Config, QuotaRule, TierRule
+from perceptos.foundation.errors import (
     AccessDeniedError,
     InvalidApiKeyError,
     QuotaExceededError,
     ValidationError,
 )
-from horasis.foundation.schemas import Task
+from perceptos.foundation.schemas import Task
 
 
 class Widget:

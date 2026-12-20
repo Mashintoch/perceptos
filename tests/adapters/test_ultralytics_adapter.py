@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.backend.base import Backend
-from horasis.backend.ultralytics_adapter import UltralyticsAdapter
-from horasis.foundation.errors import BackendUnavailableError
-from horasis.foundation.schemas import Image, Task
+from perceptos.backend.base import Backend
+from perceptos.backend.ultralytics_adapter import UltralyticsAdapter
+from perceptos.foundation.errors import BackendUnavailableError
+from perceptos.foundation.schemas import Image, Task
 from tests.conftest import FakeBackend
 
 

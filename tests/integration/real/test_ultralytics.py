@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from horasis import Client
-from horasis.backend.ultralytics_adapter import UltralyticsAdapter
-from horasis.foundation.schemas import (
+from perceptos import Client
+from perceptos.backend.ultralytics_adapter import UltralyticsAdapter
+from perceptos.foundation.schemas import (
     ClassificationResult,
     DetectionResult,
     PoseResult,

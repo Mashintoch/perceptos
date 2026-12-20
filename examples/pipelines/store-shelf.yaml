@@ -1,0 +1,18 @@
+# Detect objects, then classify each crop against a product vocabulary.
+version: 1
+name: store-shelf
+description: Detect objects and classify each crop with custom product labels.
+steps:
+  - id: objects
+    task: detect
+    options: {conf: 0.35, max_det: 50}
+  - id: products
+    task: classify
+    crops: {from: objects, filter: {min_area: 1500, top_k: 16}, padding: 0.05}
+    options:
+      labels: [bottle, can, box, bag, jar, cup, fruit, vegetable, packaged snack, sign, person, vehicle]
+      mode: softmax
+      top_k: 3
+output:
+  steps: [objects, products]
+  annotated: {draw: [products]}

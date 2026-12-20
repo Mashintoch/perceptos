@@ -1,0 +1,83 @@
+name: Clean-install smoke
+
+# Installs the built wheel into a fresh venv on every OS and supported Python, pulls the
+# default models from their real URLs and runs every task (scripts/smoke.py).
+# Called by publish.yml before any upload; run it by hand from Actions at any time.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      artifact:
+        description: Name of an uploaded artifact holding dist/ (empty = build here)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: inputs.artifact == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade build && python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-dist
+          path: dist/
+
+  smoke:
+    needs: build
+    if: always() && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    name: smoke (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    env:
+      PERCEPTOS_CACHE_DIR: ${{ github.workspace }}/model-cache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact || 'smoke-dist' }}
+          path: dist/
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: model-cache
+          key: models-${{ runner.os }}-${{ hashFiles('repo/src/perceptos/models/spec.py') }}
+      - name: Fresh venv from the wheel
+        shell: bash
+        run: |
+          python -m venv venv
+          if [ "$RUNNER_OS" = "Windows" ]; then PY="$PWD/venv/Scripts/python"; else PY="$PWD/venv/bin/python"; fi
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          $PY -m pip install --upgrade pip
+          $PY -m pip install dist/*.whl
+          $PY -m pip check
+          if $PY -m pip show torch >/dev/null 2>&1; then echo "base install pulled in torch"; exit 1; fi
+      - name: The real runtime dependencies are installed
+        shell: bash
+        run: |
+          $PY -m pip freeze | grep -i -E '^(numpy|onnxruntime|mediapipe|tokenizers|rapidocr|pillow|pillow.heif|pydantic|opencv)'
+          $PY -c "import numpy, onnxruntime, mediapipe, tokenizers, rapidocr, pillow_heif, PIL, pydantic, yaml, platformdirs; from mediapipe.tasks.python import vision; print('runtime deps ok:', onnxruntime.__version__, mediapipe.__version__)"
+      - name: Pull the default models and run every task
+        shell: bash
+        run: |
+          SMOKE="$PWD/repo/scripts/smoke.py"
+          mkdir -p outside && cd outside
+          "$PY" "$SMOKE" --work .

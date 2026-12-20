@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from horasis.access.tiers import Tier
+from perceptos.access.tiers import Tier
 
 
 def test_tier_values() -> None:

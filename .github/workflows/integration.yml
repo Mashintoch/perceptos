@@ -5,12 +5,15 @@ on:
   schedule:
     - cron: "0 5 * * 1"  # weekly, Mondays 05:00 UTC
 
+permissions:
+  contents: read
+
 jobs:
   real-models:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      HORASIS_CACHE_DIR: ${{ github.workspace }}/.model-cache
+      PERCEPTOS_CACHE_DIR: ${{ github.workspace }}/.model-cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +26,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - name: Install horasis
+      - name: Install perceptos
         run: pip install -e ".[all,dev]" onnx
       - name: Cache models
         uses: actions/cache@v4
@@ -32,7 +35,7 @@ jobs:
             .model-cache
             ~/.cache/huggingface
             ~/.EasyOCR
-          key: models-${{ runner.os }}-${{ hashFiles('src/horasis/models.py', 'tests/integration/real/**') }}
+          key: models-${{ runner.os }}-${{ hashFiles('src/perceptos/models/spec.py', 'tests/integration/real/**') }}
           restore-keys: models-${{ runner.os }}-
       - name: Real-model tests
         run: pytest -m integration -rs -q

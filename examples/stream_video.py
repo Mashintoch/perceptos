@@ -1,6 +1,6 @@
 """Stream detections from a video file or webcam. Each processed frame is billed.
 
-    pip install 'horasis[video]'
+    pip install 'perceptos[video]'
     python examples/stream_video.py clip.mp4      # a file
     python examples/stream_video.py 0             # webcam 0
 """

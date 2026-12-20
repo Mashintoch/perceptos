@@ -1,20 +1,17 @@
 from __future__ import annotations
 
-import logging
-
 import pytest
 
-from horasis import Client
-from horasis.access import RedisQuotaStore, RedisRateLimiter, TokenBucketLimiter, redis_backends
-from horasis.access.ratelimit import RateLimiter
-from horasis.cli import warn_if_limiter_not_shared
-from horasis.foundation.config import Config, QuotaRule, RateRule, TierRule
-from horasis.foundation.errors import ConfigurationError, RateLimitedError
+from perceptos import Client
+from perceptos.access import RedisQuotaStore, RedisRateLimiter, TokenBucketLimiter, redis_backends
+from perceptos.access.ratelimit import RateLimiter
+from perceptos.foundation.config import Config, QuotaRule, RateRule, TierRule
+from perceptos.foundation.errors import ConfigurationError, RateLimitedError
 
 fakeredis = pytest.importorskip("fakeredis")
 pytest.importorskip("lupa")  # fakeredis needs it to run Lua scripts
 
-KEY = "horasis:r:{u}:*"
+KEY = "perceptos:r:{u}:*"
 
 
 def _tier(per_minute: int = 60, burst: int = 2, **task: RateRule) -> TierRule:
@@ -119,16 +116,3 @@ def test_build_wires_redis_limiter_from_config() -> None:
 def test_build_accepts_an_explicit_limiter() -> None:
     limiter = TokenBucketLimiter()
     assert Client.build(rate_limiter=limiter).rate_limiter is limiter
-
-
-def test_serve_warns_for_multiple_workers_with_in_process_limiter(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    local = Client.build()
-    shared = Client.build(rate_limiter=_limiter(fakeredis.FakeServer()))
-    with caplog.at_level(logging.WARNING, logger="horasis"):
-        assert warn_if_limiter_not_shared(1, local) is False
-        assert warn_if_limiter_not_shared(4, shared) is False
-        assert caplog.records == []
-        assert warn_if_limiter_not_shared(4, local) is True
-    assert "in-process" in caplog.text and "--redis-url" in caplog.text

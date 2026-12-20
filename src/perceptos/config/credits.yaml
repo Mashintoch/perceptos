@@ -1,0 +1,16 @@
+# Credits per call. Self-hosters pay nothing:
+# the default meter is a no-op; these numbers are reported in each response's
+# `credits` field and passed to whatever Meter is plugged in.
+#
+# Override with --credits-file or PERCEPTOS_CREDITS_FILE (same format).
+version: 1
+default: 1
+tasks:
+  detect: 1
+  classify: 1
+  face: 1
+  segment: 1
+  pose: 1
+  ocr: 2
+  moderate: 2
+  depth: 2

@@ -8,21 +8,21 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, ClassVar
+from typing import Any
 
 import numpy as np
 import pytest
 from PIL import Image as PILImage
 
-from horasis import viz
-from horasis.access.keys import ApiKeyValidator
-from horasis.backend import ultralytics_adapter as ua
-from horasis.foundation.errors import (
+from perceptos import viz
+from perceptos.access.keys import ApiKeyValidator
+from perceptos.backend import ultralytics_adapter as ua
+from perceptos.foundation.errors import (
     BackendUnavailableError,
     ValidationError,
     VisualizationUnavailableError,
 )
-from horasis.foundation.schemas import (
+from perceptos.foundation.schemas import (
     BoundingBox,
     Confidence,
     Detection,
@@ -251,7 +251,7 @@ def test_render_video_cleans_up_when_video_cannot_be_opened(
 
 def test_load_cv2_failure_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(__import__("sys").modules, "cv2", None)
-    with pytest.raises(VisualizationUnavailableError, match=r"horasis\[viz\]"):
+    with pytest.raises(VisualizationUnavailableError, match=r"perceptos\[viz\]"):
         viz._load_cv2()
 
 
@@ -284,46 +284,38 @@ def _install_yolo(monkeypatch: pytest.MonkeyPatch, adapter: ua.UltralyticsAdapte
 
 
 class FakeDeepFace:
-    result: ClassVar[Any] = [{"age": 31, "dominant_gender": "Man", "gender": {"Man": 91.0, "Woman": 9.0}}]
-    seen: ClassVar[list[Any]] = []
-
-    @classmethod
-    def analyze(cls, crop: Any, **kwargs: Any) -> Any:
-        cls.seen.append(crop.shape)
-        if isinstance(cls.result, Exception):
-            raise cls.result
-        return cls.result
+    @staticmethod
+    def analyze(image: Any, **kwargs: Any) -> Any:
+        return [{"region": {"x": 2, "y": 3, "w": 10, "h": 12}, "age": 31, "dominant_gender": "Man",
+                 "gender": {"Man": 91.0, "Woman": 9.0}}]
 
 
-def test_demographics_attach_estimates_to_person_boxes_only(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_detect_has_no_demographics(monkeypatch: pytest.MonkeyPatch) -> None:
     adapter = ua.UltralyticsAdapter()
-    _install_yolo(monkeypatch, adapter, lambda src, **kw: [_raw([_box(0, 0.9, [2, 2, 20, 22]), _box(1, 0.8, [1, 1, 5, 5])])])
-    monkeypatch.setattr(adapter, "_load_deepface", lambda: FakeDeepFace)
-    FakeDeepFace.seen = []
-    FakeDeepFace.result = [{"age": 31, "dominant_gender": "Man", "gender": {"Man": 91.0, "Woman": 9.0}}]
-    result = adapter.infer(Task.DETECT, Image.from_bytes(png_bytes(32, 24)), estimate_demographics=True)
-    person, dog = result.detections  # type: ignore[attr-defined]
-    assert person.face_estimate.estimated_age == 31
-    assert person.face_estimate.estimated_gender == "Man"
-    assert float(person.face_estimate.gender_confidence) == pytest.approx(0.91)
-    assert dog.face_estimate is None and FakeDeepFace.seen == [(20, 18, 3)]
+    _install_yolo(monkeypatch, adapter, lambda src, **kw: [_raw([_box(0, 0.9, [2, 2, 20, 22])])])
+    result = adapter.infer(Task.DETECT, Image.from_bytes(png_bytes(32, 24)))
+    assert result.to_dict()["detections"][0]["face_estimate"] is None  # wire field kept, always null
+    assert not hasattr(adapter, "_load_deepface")
 
 
-@pytest.mark.parametrize("analysis", [[], ValueError("no face"), RuntimeError("tf")])
-def test_demographics_failures_yield_no_estimate(monkeypatch: pytest.MonkeyPatch, analysis: Any) -> None:
-    adapter = ua.UltralyticsAdapter()
-    monkeypatch.setattr(adapter, "_load_deepface", lambda: FakeDeepFace)
-    FakeDeepFace.result = analysis
-    frame = np.zeros((24, 32, 3), dtype=np.uint8)
-    assert adapter._estimate_face_in_box(frame, [2, 2, 20, 20]) is None
-    FakeDeepFace.result = [{"age": 1, "dominant_gender": "Man", "gender": {"Man": 50.0}}]
-    assert adapter._estimate_face_in_box(frame, [30, 20, 10, 10]) is None  # degenerate box
+def test_deepface_extra_is_separate_and_warns(monkeypatch: pytest.MonkeyPatch) -> None:
+    from perceptos import models
+    from perceptos.backend.restricted import deepface as df
+
+    monkeypatch.setitem(__import__("sys").modules, "deepface", SimpleNamespace(DeepFace=FakeDeepFace))
+    models._warned.discard(df.MODEL_ID)  # pylint: disable=protected-access
+    with pytest.warns(models.RestrictedModelWarning):
+        out = df.estimate_demographics(png_bytes(32, 24))
+    assert out == [{"box": {"x_min": 2.0, "y_min": 3.0, "x_max": 12.0, "y_max": 15.0}, "estimated_age": 31,
+                    "estimated_gender": "Man", "gender_confidence": pytest.approx(0.91)}]
 
 
 def test_deepface_missing_is_backend_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    from perceptos.backend.restricted import deepface as df
+
     monkeypatch.setitem(__import__("sys").modules, "deepface", None)
-    with pytest.raises(BackendUnavailableError, match=r"horasis\[demographics\]"):
-        ua.UltralyticsAdapter()._load_deepface()
+    with pytest.raises(BackendUnavailableError, match=r"perceptos\[deepface\]"):
+        df.estimate_demographics(png_bytes(8, 8))
 
 
 def test_detect_video_samples_frames_and_cleans_temp_file(monkeypatch: pytest.MonkeyPatch) -> None:

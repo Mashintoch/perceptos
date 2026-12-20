@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from horasis import models
-from horasis.backend.face_adapter import YuNetFaceAdapter
-from horasis.foundation.errors import ModelDownloadError
-from horasis.foundation.schemas import FaceResult
+from perceptos import models
+from perceptos.backend.face_adapter import YuNetFaceAdapter
+from perceptos.foundation.errors import ModelDownloadError
+from perceptos.foundation.schemas import FaceResult
 
 from .common import (
     KEY,
@@ -17,7 +17,7 @@ from .common import (
 )
 
 pytestmark = pytest.mark.integration
-pytest.importorskip("cv2", reason="needs opencv (pip install 'horasis[face]')")
+pytest.importorskip("cv2", reason="needs opencv (pip install 'perceptos[face]')")
 
 
 def test_yunet_finds_faces_in_zidane() -> None:

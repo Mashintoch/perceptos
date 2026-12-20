@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from horasis.foundation.config import Config, QuotaRule, TierRule
-from horasis.foundation.errors import ConfigurationError
+from perceptos.foundation.config import Config, QuotaRule, TierRule
+from perceptos.foundation.errors import ConfigurationError
 
 
 def test_default_config_has_three_tiers() -> None:
@@ -49,10 +49,10 @@ def test_from_yaml_loads_shipped_default_config() -> None:
     from pathlib import Path
 
     config_path = (
-        Path(__file__).resolve().parents[2] / "src" / "horasis" / "config" / "default.yaml"
+        Path(__file__).resolve().parents[2] / "src" / "perceptos" / "config" / "default.yaml"
     )
     config = Config.from_yaml(config_path)
-    assert config.default_backend == "ultralytics"
+    assert config.default_backend == "perceptos"
     assert "free" in config.tiers
 
 
@@ -78,7 +78,7 @@ def test_tier_rule_default_allowed_tasks() -> None:
 def test_shipped_default_yaml_loads_with_safe_input_defaults() -> None:
     from importlib.resources import files
 
-    path = files("horasis") / "config" / "default.yaml"
+    path = files("perceptos") / "config" / "default.yaml"
     config = Config.from_yaml(str(path))
     assert config.inputs.allow_urls is False
     assert set(config.tiers) == {"free", "pro", "enterprise"}
@@ -91,7 +91,7 @@ def test_moderation_threshold_per_category_override() -> None:
 
 
 def test_input_policy_rejects_nonsense_limits() -> None:
-    from horasis.foundation.config import InputPolicy
+    from perceptos.foundation.config import InputPolicy
 
     with pytest.raises(ValidationError):
         InputPolicy(max_bytes=0)

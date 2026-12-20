@@ -12,7 +12,7 @@ from _common import demo_client
 
 
 async def run(client, key, images):
-    from horasis import AsyncClient
+    from perceptos import AsyncClient
 
     async with AsyncClient(client, max_workers=4) as aclient:
         items = await aclient.detection.detect_batch(images, api_key=key)

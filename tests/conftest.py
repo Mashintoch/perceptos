@@ -5,13 +5,13 @@ import io
 import pytest
 from PIL import Image as PILImage
 
-from horasis.access.guard import AccessContext
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.backend.base import Backend
-from horasis.backend.registry import BackendRegistry
-from horasis.foundation.config import Config, QuotaRule, TierRule
-from horasis.foundation.schemas import (
+from perceptos.access.guard import AccessContext
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.backend.base import Backend
+from perceptos.backend.registry import BackendRegistry
+from perceptos.foundation.config import Config, QuotaRule, TierRule
+from perceptos.foundation.schemas import (
     ClassificationResult,
     DetectionResult,
     FaceResult,
@@ -21,7 +21,7 @@ from horasis.foundation.schemas import (
     Result,
     Task,
 )
-from horasis.orchestration.pipeline import Pipeline
+from perceptos.orchestration.pipeline import Pipeline
 
 
 @pytest.fixture(autouse=True)
@@ -30,7 +30,14 @@ def _isolated_model_cache(
 ) -> None:
     """Keep offline tests out of the real model cache, which integration tests use."""
     if request.node.get_closest_marker("integration") is None:
-        monkeypatch.setenv("HORASIS_CACHE_DIR", str(tmp_path_factory.mktemp("model-cache")))
+        monkeypatch.setenv("PERCEPTOS_CACHE_DIR", str(tmp_path_factory.mktemp("model-cache")))
+
+        def _no_downloads(url: str, timeout: float) -> object:
+            raise OSError(f"offline test tried to download {url}")
+
+        from perceptos.models import store
+
+        monkeypatch.setattr(store, "_urlopen", _no_downloads)
 
 
 def png_bytes(width: int = 8, height: int = 6, color: tuple[int, int, int] = (200, 30, 30)) -> bytes:

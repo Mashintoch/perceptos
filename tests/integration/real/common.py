@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from horasis import Client, models
-from horasis.access.keys import InMemoryApiKeyValidator
-from horasis.access.tiers import Tier
-from horasis.backend.base import Backend
-from horasis.foundation.imaging import to_image
-from horasis.foundation.schemas import BoundingBox, Confidence
+from perceptos import Client, models
+from perceptos.access.keys import InMemoryApiKeyValidator
+from perceptos.access.tiers import Tier
+from perceptos.backend.base import Backend
+from perceptos.foundation.imaging import to_image
+from perceptos.foundation.schemas import BoundingBox, Confidence
 
 KEY = "integration-key"
 

@@ -1,6 +1,6 @@
 """OCR: read text, line by line, with confidences.
 
-    pip install 'horasis[ocr]'
+    pip install perceptos
     python examples/ocr.py scan.png
 """
 
@@ -17,7 +17,7 @@ def run(client, key, image):
 
 
 if __name__ == "__main__":
-    from horasis.backend import EasyOCRAdapter
+    from perceptos.backend import EasyOCRAdapter
 
     client, key = demo_client(backends=[EasyOCRAdapter(languages=["en"])])
     run(client, key, image_argument())
