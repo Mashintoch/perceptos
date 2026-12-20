@@ -85,6 +85,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Every registry URL downloads and matches its SHA-256
+        # Standard library only (it loads src/perceptos/models/spec.py by path), so it
+        # needs no install; MediaPipe and its Linux system libraries run in smoke.yml.
         run: python scripts/check_model_urls.py
 
   smoke:

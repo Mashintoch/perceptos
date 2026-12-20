@@ -60,6 +60,9 @@ jobs:
         with:
           path: model-cache
           key: models-${{ runner.os }}-${{ hashFiles('repo/src/perceptos/models/spec.py') }}
+      - name: System libraries MediaPipe loads on Linux (libEGL, libGLES, libGL)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libgl1
       - name: Fresh venv from the wheel
         shell: bash
         run: |

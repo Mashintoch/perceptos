@@ -11,6 +11,9 @@ Licence classes (docs/MODEL_LICENCES.md):
 with ``commercial_safe=False`` unless ``PERCEPTOS_ALLOW_NONCOMMERCIAL=1``. Every red
 model is not commercial-safe, and neither is YuNet (amber, but trained on WIDER FACE,
 which is CC BY-NC-ND).
+
+Keep this module standard-library only: ``scripts/check_model_urls.py`` loads it by path
+in CI before perceptos or any of its dependencies are installed.
 """
 
 from __future__ import annotations

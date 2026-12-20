@@ -9,21 +9,39 @@
 Files are streamed and hashed, never written to disk. Exits 1 if any file is
 unreachable, has the wrong size or SHA-256, or has no URL (an export while
 EXPORTS_BASE_URL is unset), unless --allow-unhosted.
+
+Needs only the standard library: the registry module (src/perceptos/models/spec.py)
+is loaded by path, so this runs before perceptos or its dependencies are installed.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import ModuleType
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+SPEC_PATH = Path(__file__).resolve().parents[1] / "src" / "perceptos" / "models" / "spec.py"
 
-from perceptos.models.spec import REGISTRY, export_url  # pylint: disable=wrong-import-position
+
+def _load_registry() -> ModuleType:
+    """Import spec.py on its own, without perceptos/__init__.py and its dependencies."""
+    module_spec = importlib.util.spec_from_file_location("_perceptos_model_spec", SPEC_PATH)
+    assert module_spec is not None and module_spec.loader is not None
+    module = importlib.util.module_from_spec(module_spec)
+    sys.modules[module_spec.name] = module  # dataclasses look the module up while building
+    module_spec.loader.exec_module(module)
+    return module
+
+
+_registry = _load_registry()
+REGISTRY = _registry.REGISTRY
+export_url = _registry.export_url
 
 _CHUNK = 1024 * 1024
 _TIMEOUT = 60.0
