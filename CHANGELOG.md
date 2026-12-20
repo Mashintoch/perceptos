@@ -1,9 +1,9 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to perceptos (formerly horasis) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-20
 
 The first release of **perceptos** (PerceptOS Engine), the successor to horasis 1.0.1.
 Releases up to 1.0.1 below were published as `horasis`.
@@ -11,7 +11,7 @@ Releases up to 1.0.1 below were published as `horasis`.
 ### Changed
 
 - Renamed horasis to **perceptos**: the distribution, the import name, the CLI
-  (`perceptos`), the cache directory (`…/perceptos`) and the environment variables
+  (`perceptos`), the cache directory (`â€¦/perceptos`) and the environment variables
   (`PERCEPTOS_*`). perceptos itself contains no horasis compatibility code; a separate,
   final `horasis` 2.0.0 release is a shim that installs perceptos, re-exports it on
   `import horasis` with a `FutureWarning`, keeps `HorasisError` and the `horasis` command,
