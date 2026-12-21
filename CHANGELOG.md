@@ -3,6 +3,33 @@
 All notable changes to perceptos (formerly horasis) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.2] - 2026-12-21
+
+### Security
+
+- Video URLs now get the same SSRF checks as image URLs: only public addresses, the
+  connection pinned to the checked IP, every redirect re-checked, no credentials in the
+  URL, and the host allow and deny lists. Before, OpenCV and Ultralytics opened video URLs
+  themselves and `Video.from_url` probed them with plain `urllib`, so a caller could reach
+  private or internal addresses. A video URL is now downloaded first (at most the new
+  `InputPolicy.max_video_bytes`, default 500 MB) and decoded from a temporary file. This
+  covers `Client.detection.stream`, `detect_video`, `detect_video_and_annotate`,
+  `Video.from_url` and `perceptos.viz`.
+- `detect_video` and `detect_video_and_annotate` now need `Config.inputs.allow_urls` for a
+  URL string, like images and `stream` already did. A `Video` built with `Video.from_url`
+  is still accepted without it, but is downloaded under the same checks.
+- `Video.from_url` accepts only http(s) URLs, even with `verify=False`.
+
+### Documentation
+
+- README rewritten: every code example and CLI line checked against the code, all links
+  absolute so they work on PyPI, and the horasis migration steps listed in full.
+
+### Removed
+
+- The planned `horasis` 2.0.0 compatibility shim (described under 1.0.0) will not be
+  released. Migrate by replacing `horasis` with `perceptos`; see the README.
+
 ## [1.0.1] - 2026-12-20
 
 ### Documentation

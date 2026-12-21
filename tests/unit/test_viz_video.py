@@ -179,7 +179,7 @@ def test_cv2_video_writer_wraps_opencv() -> None:
 
 def test_capture_source_variants(tmp_path: Path) -> None:
     assert viz._video_capture_source(tmp_path / "v.mp4") == (str(tmp_path / "v.mp4"), None)
-    assert viz._video_capture_source(Video(source="u", url="http://x/v.mp4")) == ("http://x/v.mp4", None)
+    # URLs are downloaded first (see tests/unit/test_video_urls.py); OpenCV never gets one.
     source, temp = viz._video_capture_source(b"not really a video")
     try:
         assert temp == source and Path(source).read_bytes() == b"not really a video"

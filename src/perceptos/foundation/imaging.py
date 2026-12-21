@@ -26,8 +26,9 @@ import re
 import socket
 import ssl
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 from urllib.parse import urljoin, urlparse
 
 from PIL import Image as PILImage
@@ -47,6 +48,8 @@ if TYPE_CHECKING:
     ImageInput: TypeAlias = str | Path | bytes | Image | PILImage.Image | npt.NDArray[Any]
 else:
     ImageInput = Any
+
+_T = TypeVar("_T")
 
 _DECODE_ERRORS = (
     UnidentifiedImageError,
@@ -336,22 +339,29 @@ def _open_connection(
     return _PinnedHTTPConnection(host, port, addresses, timeout)
 
 
-def fetch_url(
-    url: str, *, timeout: float, max_bytes: int, policy: InputPolicy | None = None
-) -> bytes:
-    """Download an image from `url` (http/https only) with SSRF protections.
+class _FetchFailedError(ValidationError):
+    """The request could not be completed (network error), as opposed to being blocked."""
 
-    Every resolved address must be globally routable and the connection goes
-    to the validated IP. Redirects are followed manually, at most
-    ``MAX_REDIRECTS``, and each hop is validated again. The body is streamed
-    and aborted past `max_bytes`. The response must be ``image/*``.
+
+def _validated_request(
+    url: str,
+    *,
+    method: str,
+    headers: dict[str, str],
+    timeout: float,
+    policy: InputPolicy,
+    handle: Callable[[http.client.HTTPResponse, str], _T],
+) -> _T:
+    """Send `method` to `url` with the SSRF protections and return ``handle(response, url)``.
+
+    Every resolved address must be globally routable and the connection goes to
+    the validated IP. Redirects are followed manually, at most ``MAX_REDIRECTS``,
+    and each hop is validated again. `handle` runs while the connection is open.
 
     Raises:
-        ValidationError: if the request is blocked, fails, redirects too
-            often, is not an image, or is larger than `max_bytes`.
+        ValidationError: if the URL is blocked or redirects too often.
+        _FetchFailedError: if the request fails on the network.
     """
-    policy = policy or InputPolicy()
-    deadline = time.monotonic() + timeout * 4
     current = url
     for _ in range(MAX_REDIRECTS + 1):
         parts = urlparse(current)
@@ -368,38 +378,161 @@ def fetch_url(
         conn = _open_connection(parts.scheme, parts.hostname, port, addresses, timeout)
         try:
             conn.request(
-                "GET",
+                method,
                 target,
-                headers={
-                    "Accept": "image/*",
-                    "Accept-Encoding": "identity",
-                    "User-Agent": "perceptos",
-                },
+                headers={"Accept-Encoding": "identity", "User-Agent": "perceptos", **headers},
             )
             response = conn.getresponse()
             location = response.getheader("Location")
             if response.status in (301, 302, 303, 307, 308) and location:
                 current = urljoin(current, location)
                 continue
-            return _read_image_body(response, current, max_bytes, deadline)
+            return handle(response, current)
         except (OSError, http.client.HTTPException) as exc:
-            raise ValidationError(f"failed to fetch image from {url}") from exc
+            raise _FetchFailedError(f"failed to fetch {url}") from exc
         finally:
             conn.close()
     raise ValidationError(f"too many redirects (max {MAX_REDIRECTS}) fetching {url}")
 
 
-def _read_image_body(
-    response: http.client.HTTPResponse, url: str, max_bytes: int, deadline: float
+def fetch_url(
+    url: str, *, timeout: float, max_bytes: int, policy: InputPolicy | None = None
+) -> bytes:
+    """Download an image from `url` (http/https only) with SSRF protections.
+
+    Every resolved address must be globally routable and the connection goes
+    to the validated IP. Redirects are followed manually, at most
+    ``MAX_REDIRECTS``, and each hop is validated again. The body is streamed
+    and aborted past `max_bytes`. The response must be ``image/*``.
+
+    Raises:
+        ValidationError: if the request is blocked, fails, redirects too
+            often, is not an image, or is larger than `max_bytes`.
+    """
+    deadline = time.monotonic() + timeout * 4
+
+    def handle(response: http.client.HTTPResponse, current: str) -> bytes:
+        return _read_body(response, current, max_bytes, deadline, kind="image", type_ok=_is_image_type)
+
+    try:
+        return _validated_request(
+            url,
+            method="GET",
+            headers={"Accept": "image/*"},
+            timeout=timeout,
+            policy=policy or InputPolicy(),
+            handle=handle,
+        )
+    except _FetchFailedError as exc:
+        raise ValidationError(f"failed to fetch image from {url}") from exc.__cause__
+
+
+def fetch_video_url(url: str, *, policy: InputPolicy | None = None) -> bytes:
+    """Download a video from `url` with the same SSRF protections as :func:`fetch_url`.
+
+    The response must be ``video/*`` or ``application/octet-stream`` and at most
+    ``policy.max_video_bytes``. Each read waits up to ``policy.url_timeout_seconds``;
+    the whole download is not time-limited, since videos can be large.
+
+    Raises:
+        ValidationError: if the request is blocked, fails, redirects too often,
+            or the URL does not serve a video.
+        InputTooLargeError: if the video is larger than ``policy.max_video_bytes``.
+    """
+    policy = policy or InputPolicy()
+
+    def handle(response: http.client.HTTPResponse, current: str) -> bytes:
+        return _read_body(response, current, policy.max_video_bytes, None, kind="video", type_ok=_is_video_type)
+
+    try:
+        return _validated_request(
+            url,
+            method="GET",
+            headers={"Accept": "video/*"},
+            timeout=policy.url_timeout_seconds,
+            policy=policy,
+            handle=handle,
+        )
+    except _FetchFailedError as exc:
+        raise ValidationError(f"failed to fetch video from {url}") from exc.__cause__
+
+
+def probe_video_url(url: str, *, timeout: float, policy: InputPolicy | None = None) -> str | None:
+    """Return the content type `url` reports, or None if the server does not answer.
+
+    Tries HEAD, then a 1-byte ranged GET because some servers reject HEAD. Both
+    requests go through the same SSRF protections as :func:`fetch_url`, so a
+    blocked URL raises instead of returning None.
+    """
+
+    def handle(response: http.client.HTTPResponse, current: str) -> str | None:
+        if response.status >= 400:
+            return None
+        return response.getheader("Content-Type")
+
+    for method, headers in (("HEAD", {}), ("GET", {"Range": "bytes=0-0"})):
+        try:
+            content_type = _validated_request(
+                url,
+                method=method,
+                headers=headers,
+                timeout=timeout,
+                policy=policy or InputPolicy(),
+                handle=handle,
+            )
+        except _FetchFailedError:
+            continue
+        if content_type is not None:
+            return content_type
+    return None
+
+
+def download_video_to_tempfile(url: str, *, policy: InputPolicy | None = None) -> str:
+    """Fetch a video URL with :func:`fetch_video_url` into a temporary file and return its path.
+
+    The caller deletes the file. OpenCV and Ultralytics then read a local file, so
+    they never open the URL themselves (which would skip the SSRF checks).
+    """
+    import tempfile
+
+    data = fetch_video_url(url, policy=policy)
+    suffix = Path(urlparse(url).path).suffix
+    if not re.fullmatch(r"\.[A-Za-z0-9]{1,5}", suffix):
+        suffix = ".mp4"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
+        temp.write(data)
+    return temp.name
+
+
+def _content_type(response: http.client.HTTPResponse) -> str:
+    return (response.getheader("Content-Type") or "").split(";")[0].strip().lower()
+
+
+def _is_image_type(ctype: str) -> bool:
+    return ctype.startswith("image/")
+
+
+def _is_video_type(ctype: str) -> bool:
+    return ctype.startswith("video/") or ctype == "application/octet-stream"
+
+
+def _read_body(
+    response: http.client.HTTPResponse,
+    url: str,
+    max_bytes: int,
+    deadline: float | None,
+    *,
+    kind: str,
+    type_ok: Callable[[str], bool],
 ) -> bytes:
     if response.status != 200:
         raise ValidationError(f"fetching {url} failed with HTTP status {response.status}")
-    ctype = (response.getheader("Content-Type") or "").split(";")[0].strip().lower()
-    if not ctype.startswith("image/"):
-        raise ValidationError(f"URL did not return an image (content type {ctype or 'missing'!r})")
+    ctype = _content_type(response)
+    if not type_ok(ctype):
+        raise ValidationError(f"URL did not return {'an' if kind == 'image' else 'a'} {kind} (content type {ctype or 'missing'!r})")
     declared = response.getheader("Content-Length")
     if declared and declared.isdigit() and int(declared) > max_bytes:
-        raise InputTooLargeError(f"image at {url} exceeds the {max_bytes}-byte limit")
+        raise InputTooLargeError(f"{kind} at {url} exceeds the {max_bytes}-byte limit")
     chunks: list[bytes] = []
     total = 0
     while True:
@@ -408,9 +541,9 @@ def _read_image_body(
             break
         total += len(chunk)
         if total > max_bytes:
-            raise InputTooLargeError(f"image at {url} exceeds the {max_bytes}-byte limit")
-        if time.monotonic() > deadline:
-            raise ValidationError(f"timed out downloading image from {url}")
+            raise InputTooLargeError(f"{kind} at {url} exceeds the {max_bytes}-byte limit")
+        if deadline is not None and time.monotonic() > deadline:
+            raise ValidationError(f"timed out downloading {kind} from {url}")
         chunks.append(chunk)
     return b"".join(chunks)
 
