@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/pypi/l/perceptos)](https://github.com/Mashintoch/perceptos/blob/main/LICENSE)
 [![CI](https://github.com/Mashintoch/perceptos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mashintoch/perceptos/actions/workflows/ci.yml)
 
-PerceptOS is an open-source computer vision library that provides a unified Python interface for common visual perception tasks. It brings object detection, image classification, optical character recognition, face detection, content moderation, pose estimation, image segmentation and depth estimation into a single library.
+PerceptOS is an open-source computer vision library that provides a unified Python interface for common visual perception tasks. It brings object detection, image classification, optical character recognition, face detection, content moderation, pose estimation, image segmentation and depth estimation into a single library. To use the same tasks without running models yourself, try [PerceptOS Cloud](https://perceptos.mashintoch.com), the hosted API.
 
 PerceptOS runs its models on ONNX Runtime and MediaPipe. It does not need PyTorch.
 
@@ -204,6 +204,10 @@ perceptos serve
 The HTTP API offers the same tasks as the Python API. Both return the same versioned JSON schema (`schema_version`), so `result.to_dict()` in Python matches the HTTP response body.
 
 For server configuration, endpoints, request formats and response examples, see the [HTTP Server Documentation](https://github.com/Mashintoch/perceptos/blob/main/docs/server.md).
+
+## PerceptOS Cloud
+
+PerceptOS Cloud is a hosted version of these tasks, with API keys and a free tier of 1,000 credits a month. See the [PerceptOS Cloud documentation](https://perceptos.mashintoch.com/docs).
 
 ## Models
 
