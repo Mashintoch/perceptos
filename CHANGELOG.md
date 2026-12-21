@@ -46,7 +46,7 @@ Releases up to 1.0.1 below were published as `horasis`.
 ### Changed
 
 - Renamed horasis to **perceptos**: the distribution, the import name, the CLI
-  (`perceptos`), the cache directory (`â€¦/perceptos`) and the environment variables
+  (`perceptos`), the cache directory (`…/perceptos`) and the environment variables
   (`PERCEPTOS_*`). perceptos itself contains no horasis compatibility code; a separate,
   final `horasis` 2.0.0 release is a shim that installs perceptos, re-exports it on
   `import horasis` with a `FutureWarning`, keeps `HorasisError` and the `horasis` command,
