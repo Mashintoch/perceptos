@@ -86,6 +86,11 @@ Any one of:
   loopback, link-local and reserved IPs are blocked), the connection is pinned to the
   checked IP, redirects are re-checked, and URLs with credentials are refused.
 
+Video URLs (`Client.detection.stream`, `detect_video`, `Video.from_url`, `perceptos.viz`)
+get the same checks. A video URL string needs `allow_urls`; the video is downloaded (at
+most `InputPolicy.max_video_bytes`, default 500 MB) and decoded from a temporary file, so
+OpenCV and Ultralytics never open the URL themselves.
+
 EXIF orientation is applied, and coordinates refer to the upright image. HEIC/HEIF is
 accepted through pillow-heif (decode only). JPEG, PNG, WebP, BMP, GIF (first frame), TIFF
 and HEIF are allowed by default (`InputPolicy.allowed_formats`), with byte and pixel limits.
@@ -214,8 +219,6 @@ All errors subclass `PerceptosError` (`perceptos.foundation.errors`): `Validatio
   the next call starts that file again. On a slow link, run `perceptos models pull` until it
   completes; SigLIP's text tower is 1.1 GB.
 - No request idempotency store, admission queue, CORS or OpenAPI snapshot yet.
-- Video URLs (`Video.from_url`, `stream`) skip the SSRF checks; accept them only from
-  trusted callers.
 
 ## Development
 

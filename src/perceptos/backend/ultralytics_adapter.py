@@ -8,7 +8,7 @@ import numpy as np
 from perceptos import models
 from perceptos.backend.base import Backend
 from perceptos.foundation.errors import AdapterError, BackendUnavailableError, PerceptosError
-from perceptos.foundation.imaging import load_rgb
+from perceptos.foundation.imaging import download_video_to_tempfile, load_rgb
 from perceptos.foundation.schemas import (
     COCO_KEYPOINTS,
     BoundingBox,
@@ -292,13 +292,15 @@ class UltralyticsAdapter(Backend):
         """Return ``(source, temp_path_or_None)`` for Ultralytics.
 
         Ultralytics decodes video itself and needs a file path or URL, not an
-        in-memory buffer. Paths and URLs pass through; raw bytes are written
-        to a temporary file, which the caller deletes.
+        in-memory buffer. Paths pass through. URLs are downloaded with the
+        image-URL SSRF checks, and raw bytes are written, to a temporary file,
+        which the caller deletes.
         """
-        if video.url is not None:
-            return video.url, None
         if video.path is not None:
             return str(video.path), None
+        if video.data is None and video.url is not None:
+            temp_path = download_video_to_tempfile(video.url)
+            return temp_path, temp_path
         if video.data is not None:
             import tempfile
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from perceptos.access.ratelimit import RateLimiter, RedisRateLimiter
 from perceptos.backend.base import Backend
 from perceptos.backend.default_backend import DefaultBackend
 from perceptos.backend.registry import BackendRegistry
-from perceptos.foundation.config import Config
+from perceptos.foundation.config import Config, InputPolicy
 from perceptos.foundation.errors import (
     BackendUnavailableError,
     ConfigurationError,
@@ -22,7 +23,13 @@ from perceptos.foundation.errors import (
     ValidationError,
 )
 from perceptos.foundation.frames import iter_frames
-from perceptos.foundation.imaging import ImageInput, to_image
+from perceptos.foundation.imaging import (
+    ImageInput,
+    download_video_to_tempfile,
+    fetch_video_url,
+    is_url,
+    to_image,
+)
 from perceptos.foundation.schemas import (
     BatchItem,
     ClassificationResult,
@@ -44,17 +51,32 @@ from perceptos.orchestration.pipeline import Pipeline
 logger = logging.getLogger(__name__)
 
 
-def _to_video(video: str | Path | bytes | Video) -> Video:
-    """Convert any accepted video input into a `Video`."""
+def _to_video(video: str | Path | bytes | Video, policy: InputPolicy) -> Video:
+    """Convert any accepted video input into a `Video` held as a path or bytes.
+
+    URLs are downloaded here with the same SSRF checks as image URLs, so a
+    backend never opens a URL itself. A URL string needs ``policy.allow_urls``;
+    a `Video` built with `Video.from_url` is an explicit opt-in, like
+    `Image.from_url`, but is still downloaded under `policy`.
+    """
     if isinstance(video, Video):
-        return video
-    if isinstance(video, bytes):
+        vid = video
+    elif isinstance(video, bytes):
         return Video.from_bytes(video)
-    if isinstance(video, str):
-        return Video.from_source(video)
-    if isinstance(video, Path):
+    elif isinstance(video, str) and is_url(video):
+        if not policy.allow_urls:
+            raise ValidationError(
+                "URL video sources are disabled; set Config.inputs.allow_urls=True"
+            )
+        vid = Video(source=video, url=video)
+    elif isinstance(video, (str, Path)):
         return Video.from_path(video)
-    raise ValidationError(f"unsupported video input type: {type(video).__name__}")
+    else:
+        raise ValidationError(f"unsupported video input type: {type(video).__name__}")
+    if vid.url is not None and vid.path is None and vid.data is None:
+        data = fetch_video_url(vid.url, policy=policy)
+        return Video(source=vid.source, data=data, fps=vid.fps)
+    return vid
 
 
 def _describe(image: object) -> str:
@@ -246,8 +268,9 @@ class ObjectDetector(_Capability):
         One call costs one detection unit, however many frames the video has.
 
         Args:
-            video: A local path, URL, raw bytes or a `Video`. URLs are streamed
-                by the backend, not downloaded first.
+            video: A local path, URL, raw bytes or a `Video`. A URL needs
+                ``Config.inputs.allow_urls``; it is downloaded first, with the
+                same checks as image URLs (see `InputPolicy.max_video_bytes`).
             backend: Backend name to use instead of the configured routing.
             sample_every_n_frames: Run inference on every Nth frame only.
 
@@ -259,7 +282,7 @@ class ObjectDetector(_Capability):
             BackendUnavailableError: if the backend does not support video for
                 this task. The Ultralytics backend supports it for detection only.
         """
-        vid = _to_video(video)
+        vid = _to_video(video, self._access.config.inputs)
         result = self._pipeline.run_video(
             Task.DETECT,
             vid,
@@ -287,12 +310,13 @@ class ObjectDetector(_Capability):
     ) -> tuple[VideoDetectionResult, Path]:
         """Detect objects in a video and write an annotated copy in one decode pass.
 
-        `detect_video` followed by `VideoDetectionResult.annotate` decodes (or,
-        for a URL, downloads) the video twice; this reuses each decoded frame.
+        `detect_video` followed by `VideoDetectionResult.annotate` decodes the
+        video twice; this reuses each decoded frame.
         Costs one detection unit, like `detect_video`.
 
         Args:
-            video: A local path, URL, raw bytes or a `Video`.
+            video: A local path, URL, raw bytes or a `Video`. URLs are handled
+                as in `detect_video`.
             output_path: Where to write the annotated video, e.g. ``"out.mp4"``.
             backend: Backend name to use instead of the configured routing.
             sample_every_n_frames: Run inference on every Nth frame only.
@@ -310,7 +334,7 @@ class ObjectDetector(_Capability):
             BackendUnavailableError: if the backend does not support the combined
                 operation for this task.
         """
-        vid = _to_video(video)
+        vid = _to_video(video, self._access.config.inputs)
         result, out_path = self._pipeline.run_video_and_annotate(
             Task.DETECT,
             vid,
@@ -361,7 +385,8 @@ class ObjectDetector(_Capability):
 
         Args:
             source: A video file path or an ``int`` camera index. http(s) URLs
-                need ``Config.inputs.allow_urls``.
+                need ``Config.inputs.allow_urls`` and are downloaded first, with
+                the same checks as image URLs.
             api_key: Each processed frame is charged as one detection call, so a
                 quota or rate error ends the stream.
             every_n_frames: Process one frame out of every N.
@@ -372,19 +397,24 @@ class ObjectDetector(_Capability):
         Yields:
             A :class:`FrameResult` per processed frame.
         """
-        is_url = isinstance(source, str) and source.startswith(("http://", "https://"))
-        if is_url and not self._access.config.inputs.allow_urls:
+        url = source if isinstance(source, str) and is_url(source) else None
+        if url is not None and not self._access.config.inputs.allow_urls:
             raise ValidationError(
                 "URL video sources are disabled; set Config.inputs.allow_urls=True"
             )
         policy = self._access.config.inputs
-        for index, stamp, rgb in iter_frames(
-            source, every_n_frames=every_n_frames, max_frames=max_frames
-        ):
-            result = self.detect(  # type: ignore[call-arg]
-                to_image(rgb, policy), api_key=api_key, backend=backend
-            )
-            yield FrameResult(frame_index=index, timestamp_s=stamp, result=result)
+        temp_file = download_video_to_tempfile(url, policy=policy) if url is not None else None
+        try:
+            for index, stamp, rgb in iter_frames(
+                temp_file or source, every_n_frames=every_n_frames, max_frames=max_frames
+            ):
+                result = self.detect(  # type: ignore[call-arg]
+                    to_image(rgb, policy), api_key=api_key, backend=backend
+                )
+                yield FrameResult(frame_index=index, timestamp_s=stamp, result=result)
+        finally:
+            if temp_file is not None:
+                os.unlink(temp_file)
 
 
 class ImageClassifier(_Capability):

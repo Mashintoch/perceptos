@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import logging
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
@@ -159,26 +157,15 @@ def _check_url_is_video(url: str, *, timeout: float) -> None:
     """Raise if `url` reports a content type that is clearly not video.
 
     Tries HEAD, then a 1-byte ranged GET because some servers reject HEAD.
-    If neither answers, the check is skipped rather than rejecting a URL that
-    could not be checked.
+    Both requests get the same SSRF checks as image URLs, so a URL that points
+    at a private or reserved address raises. If the server answers neither,
+    the check is skipped rather than rejecting a URL that could not be checked.
     """
+    from perceptos.foundation.imaging import probe_video_url
 
-    content_type: str | None = None
-    attempts: list[dict[str, Any]] = [
-        {"method": "HEAD"},
-        {"headers": {"Range": "bytes=0-0"}},
-    ]
-    for kwargs in attempts:
-        try:
-            req = urllib.request.Request(url, **kwargs)
-            with urllib.request.urlopen(req, timeout=timeout) as response:
-                content_type = response.headers.get("Content-Type")
-            break
-        except (urllib.error.URLError, urllib.error.HTTPError) as exc:
-            logger.debug("video URL check failed for %s (%s): %s", url, kwargs, exc)
-            continue
-
+    content_type = probe_video_url(url, timeout=timeout)
     if content_type is None:
+        logger.debug("video URL check got no answer from %s", url)
         return
 
     normalized = content_type.split(";")[0].strip().lower()
@@ -213,7 +200,11 @@ class Video(BaseModel):
 
     @classmethod
     def from_url(cls, url: str, *, verify: bool = True, timeout: float = 10.0) -> Video:
-        """Wrap a video URL. The backend streams it; nothing is downloaded here.
+        """Wrap a video URL. Nothing is downloaded here.
+
+        When the video is used, the URL is downloaded with the same checks as
+        image URLs (public addresses only, redirects validated) and decoded
+        from a local file; see `InputPolicy.max_video_bytes`.
 
         Args:
             url: Direct link to a video file, not a web page or player.
@@ -223,9 +214,12 @@ class Video(BaseModel):
             timeout: Seconds to wait for the check.
 
         Raises:
-            ValidationError: if `verify` is set and the URL serves something
-                other than video, such as an HTML page.
+            ValidationError: if the URL is not http(s), or `verify` is set
+                and the URL is blocked (a private or reserved address) or
+                serves something other than video, such as an HTML page.
         """
+        if urlparse(url).scheme not in ("http", "https"):
+            raise ValidationError(f"only http(s) video URLs are supported: {url!r}")
         if verify:
             _check_url_is_video(url, timeout=timeout)
         return cls(source=url, url=url)

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from perceptos.foundation.errors import ValidationError, VisualizationUnavailableError
-from perceptos.foundation.imaging import load_rgb, to_image
+from perceptos.foundation.imaging import download_video_to_tempfile, load_rgb, to_image
 from perceptos.foundation.schemas import (
     ClassificationResult,
     Detection,
@@ -274,10 +274,12 @@ def _video_capture_source(video: str | Path | bytes | Video) -> tuple[Any, str |
     else:
         raise ValidationError(f"unsupported video input type: {type(video).__name__}")
 
-    if vid.url is not None:
-        return vid.url, None
     if vid.path is not None:
         return str(vid.path), None
+    if vid.data is None and vid.url is not None:
+        # Downloaded with the image-URL SSRF checks; OpenCV never opens the URL.
+        temp_path = download_video_to_tempfile(vid.url)
+        return temp_path, temp_path
     if vid.data is not None:
         import tempfile
 
