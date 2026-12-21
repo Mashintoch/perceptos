@@ -5,7 +5,6 @@ __pycache__/
 *.egg
 build/
 dist/
-shim-dist/
 .venv/
 .venv-*/
 venv/

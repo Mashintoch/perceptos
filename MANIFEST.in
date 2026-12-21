@@ -1,6 +1,5 @@
 include CHANGELOG.md NOTICE LICENSE
 include CONTRIBUTING.md
 recursive-include docs *.md
-prune shim
 prune scripts
 global-exclude *.py[cod] __pycache__ *.onnx *.pt

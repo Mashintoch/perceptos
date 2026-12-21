@@ -110,10 +110,7 @@ See [perceptos.mashintoch.com](https://perceptos.mashintoch.com).
 
 ## Migrating from horasis
 
-perceptos was called horasis. Install `perceptos`, import `perceptos`, use the `perceptos`
-command and rename `HORASIS_*` variables to `PERCEPTOS_*`. The default models changed, so
-results differ from horasis 1.x. See the
-[1.0.0 changelog](https://github.com/Mashintoch/perceptos/blob/main/CHANGELOG.md#100---2026-12-20).
+horasis is discontinued; install perceptos and replace horasis with perceptos in imports.
 
 ## Documentation
 

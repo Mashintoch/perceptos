@@ -24,7 +24,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev,server]"
       - name: ruff
-        run: ruff check src tests shim scripts/check_model_urls.py scripts/check_dist.py scripts/smoke.py scripts/export/stage_upload.py
+        run: ruff check src tests scripts/check_model_urls.py scripts/check_dist.py scripts/smoke.py scripts/export/stage_upload.py
       - name: mypy
         run: mypy
       - name: pylint
@@ -49,10 +49,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libgl1
       - run: python -m pip install --upgrade pip
-      - name: Install perceptos (base install, no torch) and the horasis shim
-        run: |
-          pip install -e ".[dev,server]"
-          pip install -e ./shim --no-deps
+      - name: Install perceptos (base install, no torch)
+        run: pip install -e ".[dev,server]"
       - name: The real runtime dependencies are installed
         shell: bash
         run: |
@@ -67,8 +65,6 @@ jobs:
           key: siglip-tokenizer-${{ hashFiles('src/perceptos/models/spec.py') }}
       - name: Tests
         run: pytest -q
-      - name: Shim tests
-        run: pytest -q shim/tests
       - name: SigLIP tokenizer on tokenizers 0.x too (1.0 changed the API)
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: |
@@ -87,5 +83,3 @@ jobs:
       - run: twine check --strict dist/*
       - name: Check what the distributions contain
         run: python scripts/check_dist.py dist
-      - run: python -m build shim --outdir shim-dist
-      - run: twine check --strict shim-dist/*

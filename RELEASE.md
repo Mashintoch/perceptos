@@ -2,7 +2,7 @@
 
 Do the steps in order. Commands are PowerShell from the repository root unless noted.
 Part A can be done any time before launch; part B is launch day. Nothing in this repository
-publishes on its own: uploads happen only when you push a `v*` or `horasis-v*` tag and approve
+publishes on its own: uploads happen only when you push a `v*` tag and approve
 the `pypi` environment.
 
 ## A. Before launch day
@@ -26,9 +26,6 @@ first. Then delete the old tags:
 git push origin :refs/tags/v1.0.0 :refs/tags/v1.0.1
 git tag -d v1.0.0 v1.0.1
 ```
-
-(The publish workflow ignores `horasis-v1.0.x` tags: `publish-horasis.yml` checks the tag
-against the shim's version, 2.0.0, and stops.)
 
 ### A2. Rename the GitHub repository
 
@@ -112,11 +109,8 @@ free certificate covers `*.mashintoch.com` only one level deep.
    | Workflow | `publish.yml` | `publish.yml` |
    | Environment | `pypi` | `testpypi` |
 
-3. On pypi.org, project `horasis` → Settings → Publishing: add a trusted publisher with owner
-   `Mashintoch`, repository `perceptos`, workflow `publish-horasis.yml`, environment `pypi`.
-   Remove the old publisher that names the `horasis` repository.
-4. In GitHub → Settings → Environments, create `pypi` (add yourself as a required reviewer,
-   and limit deployments to tags matching `v*` and `horasis-v*`) and `testpypi`.
+3. In GitHub → Settings → Environments, create `pypi` (add yourself as a required reviewer,
+   and limit deployments to tags matching `v*`) and `testpypi`.
 
 ### A5. Publish the source without the development history
 
@@ -177,7 +171,7 @@ licence, Python versions. For a retry, use `v1.0.0rc2` (versions can't be reused
 ```powershell
 git switch main; git pull
 pip install -e ".[dev,server]"
-pytest -q; ruff check src tests shim; mypy
+pytest -q; ruff check src tests; mypy
 python scripts\check_model_urls.py
 Remove-Item -Recurse -Force dist, build -ErrorAction SilentlyContinue
 python -m build; twine check --strict dist/*; python scripts\check_dist.py dist
@@ -219,34 +213,7 @@ python -c "import re,pathlib; s=pathlib.Path('CHANGELOG.md').read_text(encoding=
 gh release create v1.0.0 --verify-tag --title "perceptos 1.0.0" --notes-file $env:TEMP\notes.md
 ```
 
-### B6. The final horasis release (2.0.0, a shim)
-
-`shim/` builds `horasis` 2.0.0: it depends on `perceptos>=1.0,<2`, warns on
-`import horasis` (`FutureWarning`), keeps `horasis.*` imports, `HorasisError` and the
-`horasis` command working, and copies `HORASIS_*` variables to `PERCEPTOS_*`. Its PyPI page is
-`shim/README.md`. perceptos 1.0.0 must be on PyPI first.
-
-1. Dry run: Actions → publish-horasis → Run workflow. It builds the shim, installs it with
-   perceptos from PyPI in a clean venv and checks the warning, the command and the alias.
-2. Publish:
-
-   ```powershell
-   git tag -a horasis-v2.0.0 -m "horasis 2.0.0: now perceptos"
-   git push origin horasis-v2.0.0
-   ```
-
-   Approve the `pypi` deployment.
-3. Verify:
-
-   ```powershell
-   py -3.12 -m venv $env:TEMP\hz-final; & "$env:TEMP\hz-final\Scripts\pip" install horasis==2.0.0
-   & "$env:TEMP\hz-final\Scripts\horasis" --version          # warns, prints the perceptos version
-   & "$env:TEMP\hz-final\Scripts\python" -c "import horasis"   # FutureWarning
-   ```
-
-4. Don't yank horasis 1.0.x: users pinned to them keep working.
-
-### B7. After launch
+### B6. After launch
 
 - Update the website and anything else that links to the horasis repository or PyPI page.
 - Watch the issues for install problems on each OS.
