@@ -88,12 +88,40 @@ Any one of:
 
 Video URLs (`Client.detection.stream`, `detect_video`, `Video.from_url`, `perceptos.viz`)
 get the same checks. A video URL string needs `allow_urls`; the video is downloaded (at
-most `InputPolicy.max_video_bytes`, default 500 MB) and decoded from a temporary file, so
-OpenCV and Ultralytics never open the URL themselves.
+most `InputPolicy.max_video_bytes`, default 500 MB, within
+`InputPolicy.video_download_timeout_seconds`, default 300) and decoded from a temporary file, so
+OpenCV and Ultralytics never open the URL themselves. To download one yourself under the same
+checks, use `perceptos.foundation.imaging.download_video_url(url, dest)`.
 
 EXIF orientation is applied, and coordinates refer to the upright image. HEIC/HEIF is
 accepted through pillow-heif (decode only). JPEG, PNG, WebP, BMP, GIF (first frame), TIFF
 and HEIF are allowed by default (`InputPolicy.allowed_formats`), with byte and pixel limits.
+
+## Video
+
+Video needs the `video` extra. `Client.detection.detect_video` runs detection on a whole video:
+
+```python
+result = client.detection.detect_video("street.mp4", api_key=key, fps=5, track=True,
+                                       options={"conf": 0.1})
+for frame in result.frames:
+    print(frame.timestamp_s, [(d.label, getattr(d, "track_id", None)) for d in frame.detections])
+```
+
+`fps=` samples by time and `sample_every_n_frames=` by count. With `track=True`, detections that
+belong to a track gain `track_id`, `age_s` and `hits`; the others are returned as they are. A
+backend with its own video support (Ultralytics) is used for the whole video unless `fps` or
+`track` is given.
+
+To work frame by frame, combine these:
+
+- `perceptos.foundation.frames.sample_frames(path, fps=5)` yields `VideoFrame(index, t, bgr,
+  sampled)`. `every_frame=True` also yields the frames in between, for writing a complete video;
+  `max_decoded=` stops after that many frames whatever the file claims; `threads=1` limits the
+  decoder.
+- `perceptos.foundation.frames.probe_video(path)` returns the size, frame rate, frame count,
+  duration and codec.
+- `perceptos.tracking` tracks and counts: see [tracking.md](tracking.md).
 
 ## Response schema
 

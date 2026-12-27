@@ -76,7 +76,7 @@ from perceptos.foundation.schemas import (
 )
 from perceptos.pipelines import Pipeline, PipelineResult, PipelineStepError, PipelineValidationError
 
-__version__ = "1.0.2"
+__version__ = "1.1.0"
 
 __all__ = [
     "SCHEMA_VERSION",
