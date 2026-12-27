@@ -1,0 +1,31 @@
+{
+  "name": "tie_breaking",
+  "description": "Equal costs in the second and third frames: identical boxes, and boxes exactly halfway between two tracks. The oldest track gets the lowest detection index. In the last frame tracks 1 and 2 keep the direction they were moving in, so they swap.",
+  "tracker": {
+    "track_thresh": 0.5,
+    "low_thresh": 0.1,
+    "match_thresh": 0.8,
+    "second_match_thresh": 0.5,
+    "new_track_thresh": 0.6,
+    "max_lost_s": 1.0,
+    "min_hits": 2,
+    "per_label": true
+  },
+  "anchor": "bottom_center",
+  "frame_size": [
+    640,
+    480
+  ],
+  "lines": [],
+  "zones": [],
+  "expected_summary": {
+    "lines": [],
+    "zones": []
+  },
+  "frames": [
+    {"t": 0.0, "detections": [{"label": "person", "confidence": 0.9, "box": [80.0, 220, 120.0, 300]}, {"label": "person", "confidence": 0.9, "box": [120.0, 220, 160.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}], "expected_track_ids": [null, null, null, null], "expected_events": []},
+    {"t": 0.1, "detections": [{"label": "person", "confidence": 0.9, "box": [80.0, 220, 120.0, 300]}, {"label": "person", "confidence": 0.9, "box": [120.0, 220, 160.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}], "expected_track_ids": [1, 2, 3, 4], "expected_events": []},
+    {"t": 0.2, "detections": [{"label": "person", "confidence": 0.9, "box": [100.0, 220, 140.0, 300]}, {"label": "person", "confidence": 0.9, "box": [100.0, 220, 140.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}], "expected_track_ids": [1, 2, 3, 4], "expected_events": []},
+    {"t": 0.3, "detections": [{"label": "person", "confidence": 0.9, "box": [80.0, 220, 120.0, 300]}, {"label": "person", "confidence": 0.9, "box": [120.0, 220, 160.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}, {"label": "person", "confidence": 0.9, "box": [280.0, 220, 320.0, 300]}], "expected_track_ids": [2, 1, 3, 4], "expected_events": []}
+  ]
+}

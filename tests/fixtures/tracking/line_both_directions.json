@@ -1,0 +1,80 @@
+{
+  "name": "line_both_directions",
+  "description": "Person 1 dithers within 2 px of the line, crosses it down (in), up (out), then down again (already counted). Person 2 passes beyond the end of 'door'. Person 3 crosses 'gate', a vertical line in pixels running downwards, left to right on the screen (out).",
+  "tracker": {
+    "track_thresh": 0.5,
+    "low_thresh": 0.1,
+    "match_thresh": 0.8,
+    "second_match_thresh": 0.5,
+    "new_track_thresh": 0.6,
+    "max_lost_s": 1.0,
+    "min_hits": 2,
+    "per_label": true
+  },
+  "anchor": "bottom_center",
+  "frame_size": [
+    640,
+    480
+  ],
+  "lines": [
+    {
+      "id": "door",
+      "p1": [
+        0.1,
+        0.5
+      ],
+      "p2": [
+        0.7,
+        0.5
+      ],
+      "normalized": true
+    },
+    {
+      "id": "gate",
+      "p1": [
+        300,
+        330
+      ],
+      "p2": [
+        300,
+        470
+      ],
+      "normalized": false
+    }
+  ],
+  "zones": [],
+  "expected_summary": {
+    "lines": [
+      {
+        "id": "door",
+        "in": 1,
+        "out": 1
+      },
+      {
+        "id": "gate",
+        "in": 0,
+        "out": 1
+      }
+    ],
+    "zones": []
+  },
+  "frames": [
+    {"t": 0.0, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 70, 220.0, 150]}, {"label": "person", "confidence": 0.9, "box": [540.0, 80, 580.0, 160]}, {"label": "person", "confidence": 0.9, "box": [80.0, 340, 120.0, 420]}], "expected_track_ids": [null, null, null], "expected_events": []},
+    {"t": 0.1, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 100, 220.0, 180]}, {"label": "person", "confidence": 0.9, "box": [540.0, 90, 580.0, 170]}, {"label": "person", "confidence": 0.9, "box": [105.0, 340, 145.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.2, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 130, 220.0, 210]}, {"label": "person", "confidence": 0.9, "box": [540.0, 100, 580.0, 180]}, {"label": "person", "confidence": 0.9, "box": [130.0, 340, 170.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.3, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 159, 220.0, 239]}, {"label": "person", "confidence": 0.9, "box": [540.0, 110, 580.0, 190]}, {"label": "person", "confidence": 0.9, "box": [155.0, 340, 195.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.4, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 161, 220.0, 241]}, {"label": "person", "confidence": 0.9, "box": [540.0, 120, 580.0, 200]}, {"label": "person", "confidence": 0.9, "box": [180.0, 340, 220.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.5, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 159.5, 220.0, 239.5]}, {"label": "person", "confidence": 0.9, "box": [540.0, 130, 580.0, 210]}, {"label": "person", "confidence": 0.9, "box": [205.0, 340, 245.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.6, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 161.5, 220.0, 241.5]}, {"label": "person", "confidence": 0.9, "box": [540.0, 140, 580.0, 220]}, {"label": "person", "confidence": 0.9, "box": [230.0, 340, 270.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.7, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 180, 220.0, 260]}, {"label": "person", "confidence": 0.9, "box": [540.0, 150, 580.0, 230]}, {"label": "person", "confidence": 0.9, "box": [255.0, 340, 295.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": [{"type": "line_cross", "id": "door", "track_id": 1, "t": 0.7, "direction": "in"}]},
+    {"t": 0.8, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 210, 220.0, 290]}, {"label": "person", "confidence": 0.9, "box": [540.0, 160, 580.0, 240]}, {"label": "person", "confidence": 0.9, "box": [280.0, 340, 320.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 0.9, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 240, 220.0, 320]}, {"label": "person", "confidence": 0.9, "box": [540.0, 170, 580.0, 250]}, {"label": "person", "confidence": 0.9, "box": [305.0, 340, 345.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": [{"type": "line_cross", "id": "gate", "track_id": 3, "t": 0.9, "direction": "out"}]},
+    {"t": 1.0, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 210, 220.0, 290]}, {"label": "person", "confidence": 0.9, "box": [540.0, 180, 580.0, 260]}, {"label": "person", "confidence": 0.9, "box": [330.0, 340, 370.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 1.1, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 180, 220.0, 260]}, {"label": "person", "confidence": 0.9, "box": [540.0, 190, 580.0, 270]}, {"label": "person", "confidence": 0.9, "box": [355.0, 340, 395.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 1.2, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 150, 220.0, 230]}, {"label": "person", "confidence": 0.9, "box": [540.0, 200, 580.0, 280]}, {"label": "person", "confidence": 0.9, "box": [380.0, 340, 420.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": [{"type": "line_cross", "id": "door", "track_id": 1, "t": 1.2, "direction": "out"}]},
+    {"t": 1.3, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 120, 220.0, 200]}, {"label": "person", "confidence": 0.9, "box": [540.0, 210, 580.0, 290]}, {"label": "person", "confidence": 0.9, "box": [405.0, 340, 445.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 1.4, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 150, 220.0, 230]}, {"label": "person", "confidence": 0.9, "box": [540.0, 220, 580.0, 300]}, {"label": "person", "confidence": 0.9, "box": [430.0, 340, 470.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 1.5, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 180, 220.0, 260]}, {"label": "person", "confidence": 0.9, "box": [540.0, 230, 580.0, 310]}, {"label": "person", "confidence": 0.9, "box": [455.0, 340, 495.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []},
+    {"t": 1.6, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 210, 220.0, 290]}, {"label": "person", "confidence": 0.9, "box": [540.0, 240, 580.0, 320]}, {"label": "person", "confidence": 0.9, "box": [480.0, 340, 520.0, 420]}], "expected_track_ids": [1, 2, 3], "expected_events": []}
+  ]
+}

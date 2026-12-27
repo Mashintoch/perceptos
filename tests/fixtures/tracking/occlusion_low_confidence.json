@@ -1,0 +1,43 @@
+{
+  "name": "occlusion_low_confidence",
+  "description": "Confidence drops to 0.3 for five frames: stage 2 keeps the id. A second box that is always below track_thresh never starts a track.",
+  "tracker": {
+    "track_thresh": 0.5,
+    "low_thresh": 0.1,
+    "match_thresh": 0.8,
+    "second_match_thresh": 0.5,
+    "new_track_thresh": 0.6,
+    "max_lost_s": 1.0,
+    "min_hits": 2,
+    "per_label": true
+  },
+  "anchor": "bottom_center",
+  "frame_size": [
+    640,
+    480
+  ],
+  "lines": [],
+  "zones": [],
+  "expected_summary": {
+    "lines": [],
+    "zones": []
+  },
+  "frames": [
+    {"t": 0.0, "detections": [{"label": "person", "confidence": 0.9, "box": [80.0, 220, 120.0, 300]}], "expected_track_ids": [null], "expected_events": []},
+    {"t": 0.1, "detections": [{"label": "person", "confidence": 0.9, "box": [88.0, 220, 128.0, 300]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.2, "detections": [{"label": "person", "confidence": 0.9, "box": [96.0, 220, 136.0, 300]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.3, "detections": [{"label": "person", "confidence": 0.9, "box": [104.0, 220, 144.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 0.4, "detections": [{"label": "person", "confidence": 0.9, "box": [112.0, 220, 152.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 0.5, "detections": [{"label": "person", "confidence": 0.3, "box": [120.0, 220, 160.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 0.6, "detections": [{"label": "person", "confidence": 0.3, "box": [128.0, 220, 168.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 0.7, "detections": [{"label": "person", "confidence": 0.3, "box": [136.0, 220, 176.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 0.8, "detections": [{"label": "person", "confidence": 0.3, "box": [144.0, 220, 184.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 0.9, "detections": [{"label": "person", "confidence": 0.3, "box": [152.0, 220, 192.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 1.0, "detections": [{"label": "person", "confidence": 0.9, "box": [160.0, 220, 200.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 1.1, "detections": [{"label": "person", "confidence": 0.9, "box": [168.0, 220, 208.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 1.2, "detections": [{"label": "person", "confidence": 0.9, "box": [176.0, 220, 216.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 1.3, "detections": [{"label": "person", "confidence": 0.9, "box": [184.0, 220, 224.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 1.4, "detections": [{"label": "person", "confidence": 0.9, "box": [192.0, 220, 232.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []},
+    {"t": 1.5, "detections": [{"label": "person", "confidence": 0.9, "box": [200.0, 220, 240.0, 300]}, {"label": "person", "confidence": 0.35, "box": [480.0, 220, 520.0, 300]}], "expected_track_ids": [1, null], "expected_events": []}
+  ]
+}
