@@ -147,6 +147,35 @@ Each function returns a structured result object that can be accessed through Py
 
 For detailed information about inputs, configuration options and result structures, see the [Usage Guide](https://github.com/Mashintoch/perceptos/blob/main/docs/usage.md).
 
+## Video: tracking and counting
+
+Install the `video` extra, then follow objects through a video and count them where they cross a line:
+
+```python
+from perceptos import Engine
+from perceptos.foundation.frames import probe_video, sample_frames
+from perceptos.tracking import ByteTracker, Line, LineCounter
+
+engine = Engine()
+info = probe_video("street.mp4")
+tracker = ByteTracker()
+counter = LineCounter([Line("door", (0.1, 0.5), (0.9, 0.5))])  # fractions of the frame size
+
+for frame in sample_frames("street.mp4", fps=10):
+    found = engine.detect(frame.bgr[..., ::-1], conf=0.1, classes=["person"])
+    tracked = tracker.update(found.detections, frame.t)
+    for event in counter.update(tracked, frame.t, (info.width, info.height)):
+        print(event)
+
+print(counter.summary())  # {"lines": [{"id": "door", "in": ..., "out": ...}]}
+```
+
+- **`ByteTracker`** gives each object a `track_id` that stays the same from frame to frame, including through short occlusions.
+- **`LineCounter`** counts objects crossing a line, in each direction.
+- **`ZoneCounter`** counts objects in an area and how long they stay.
+
+Tracking runs on numpy alone. See [Tracking and Counting](https://github.com/Mashintoch/perceptos/blob/main/docs/tracking.md) for the settings and the exact algorithm.
+
 ## Command-Line Interface
 
 PerceptOS includes a command-line interface for running inference and managing models without writing Python code.
@@ -276,6 +305,7 @@ Additional documentation is available for specific parts of the library:
 | Document | Description |
 |---|---|
 | [Usage Guide](https://github.com/Mashintoch/perceptos/blob/main/docs/usage.md) | Tasks, inputs, configuration, response schemas, CLI and errors. |
+| [Tracking and Counting](https://github.com/Mashintoch/perceptos/blob/main/docs/tracking.md) | Following objects through a video, counting at lines and in zones. |
 | [Pipelines](https://github.com/Mashintoch/perceptos/blob/main/docs/pipelines.md) | Composing and executing vision pipelines. |
 | [HTTP Server](https://github.com/Mashintoch/perceptos/blob/main/docs/server.md) | Running and configuring the HTTP API. |
 | [Model Licences](https://github.com/Mashintoch/perceptos/blob/main/docs/MODEL_LICENCES.md) | Model licences and usage restrictions. |

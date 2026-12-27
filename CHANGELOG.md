@@ -3,6 +3,32 @@
 All notable changes to perceptos (formerly horasis) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-27
+
+### Added
+
+- `perceptos.tracking`: multi-object tracking and counting for video, with numpy only.
+  `ByteTracker` gives detections stable ids, following the ByteTrack paper but timed in seconds, so
+  frames may be sampled irregularly. `LineCounter` counts tracks crossing a `Line` in each
+  direction; `ZoneCounter` counts tracks in a `Zone` and how long they stay. All three can be
+  saved and restored as JSON. [docs/tracking.md](docs/tracking.md) specifies the exact algorithm
+  for ports to other languages, with golden cases in `tests/fixtures/tracking/`.
+- `perceptos.foundation.frames.sample_frames`: frames of a local video by frames per second (from
+  the file's timestamps) or every Nth, with limits on frames yielded and decoded; and
+  `probe_video`: size, frame rate, length and codec.
+- `perceptos.foundation.imaging.download_video_url`: streams a video URL to a file, with the same
+  checks as `fetch_video_url` and a limit on the whole download, the new
+  `InputPolicy.video_download_timeout_seconds` (default 300).
+- `detect_video` works with every detection backend, the default one included, not only
+  Ultralytics. New options: `fps=`, `track=True` (adds `track_id`, `age_s` and `hits` to tracked
+  detections) and `options=` for the backend.
+
+### Changed
+
+- Video URLs read by `Client.detection.stream`, `perceptos.viz` and the Ultralytics backend are
+  streamed to disk instead of held in memory, must finish downloading within
+  `video_download_timeout_seconds`, and fail if the connection ends early.
+
 ## [1.0.2] - 2026-12-21
 
 ### Security
