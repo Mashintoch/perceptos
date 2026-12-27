@@ -25,8 +25,10 @@ import ipaddress
 import re
 import socket
 import ssl
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 from urllib.parse import urljoin, urlparse
@@ -240,6 +242,7 @@ def array_to_image(array: Any, policy: InputPolicy | None = None) -> PILImage.Im
 
 MAX_REDIRECTS = 3
 _CHUNK = 64 * 1024
+_VIDEO_CHUNK = 1024 * 1024
 
 
 def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -309,11 +312,12 @@ class _PinnedHTTPConnection(http.client.HTTPConnection):
 
     def __init__(self, host: str, port: int, addresses: list[str], timeout: float) -> None:
         super().__init__(host, port, timeout=timeout)
+        self.live_socket: socket.socket | None = None
         self._addresses = addresses
         self._timeout = timeout
 
     def connect(self) -> None:
-        self.sock = _dial(self._addresses, self.port, self._timeout)
+        self.sock = self.live_socket = _dial(self._addresses, self.port, self._timeout)
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
@@ -322,12 +326,13 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     def __init__(self, host: str, port: int, addresses: list[str], timeout: float) -> None:
         self._tls = ssl.create_default_context()
         super().__init__(host, port, timeout=timeout, context=self._tls)
+        self.live_socket: socket.socket | None = None
         self._addresses = addresses
         self._timeout = timeout
 
     def connect(self) -> None:
         raw = _dial(self._addresses, self.port, self._timeout)
-        self.sock = self._tls.wrap_socket(raw, server_hostname=self.host)
+        self.sock = self.live_socket = self._tls.wrap_socket(raw, server_hostname=self.host)
 
 
 def _open_connection(
@@ -343,6 +348,54 @@ class _FetchFailedError(ValidationError):
     """The request could not be completed (network error), as opposed to being blocked."""
 
 
+class _DeadlineError(ValidationError):
+    """The request was cut off at its deadline."""
+
+
+@contextmanager
+def _cut_off_at(deadline: float | None, conn: http.client.HTTPConnection) -> Iterator[None]:
+    """Shut `conn`'s socket down at `deadline` (``time.monotonic``) and raise `_DeadlineError`.
+
+    Socket timeouts restart with every byte received, so a server that sends one byte at
+    a time could hold a read open for ever. Shutting the socket down ends any read.
+    """
+    if deadline is None:
+        yield
+        return
+    finished = threading.Event()
+    expired = threading.Event()
+
+    def watch() -> None:
+        if finished.wait(max(0.0, deadline - time.monotonic())):
+            return
+        expired.set()
+        # Repeated, in case the connection is still being set up.
+        while True:
+            # http.client drops its own reference to the socket once the response has started.
+            sock = getattr(conn, "live_socket", None)
+            if sock is not None:
+                try:
+                    socket.socket.shutdown(sock, socket.SHUT_RDWR)
+                except OSError:
+                    pass  # not connected any more
+            if finished.wait(0.1):
+                return
+
+    watcher = threading.Thread(target=watch, name="perceptos-download-deadline", daemon=True)
+    watcher.start()
+    try:
+        yield
+    except (OSError, http.client.HTTPException, ValidationError) as exc:
+        if expired.is_set():
+            raise _DeadlineError("the download took too long") from exc
+        raise
+    finally:
+        finished.set()
+        watcher.join()
+    if expired.is_set():
+        raise _DeadlineError("the download took too long")
+
+
 def _validated_request(
     url: str,
     *,
@@ -351,15 +404,18 @@ def _validated_request(
     timeout: float,
     policy: InputPolicy,
     handle: Callable[[http.client.HTTPResponse, str], _T],
+    deadline: float | None = None,
 ) -> _T:
     """Send `method` to `url` with the SSRF protections and return ``handle(response, url)``.
 
     Every resolved address must be globally routable and the connection goes to
     the validated IP. Redirects are followed manually, at most ``MAX_REDIRECTS``,
     and each hop is validated again. `handle` runs while the connection is open.
+    `deadline` (``time.monotonic``) limits everything together, `handle` included.
 
     Raises:
         ValidationError: if the URL is blocked or redirects too often.
+        _DeadlineError: if `deadline` passes first.
         _FetchFailedError: if the request fails on the network.
     """
     current = url
@@ -377,17 +433,18 @@ def _validated_request(
         target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
         conn = _open_connection(parts.scheme, parts.hostname, port, addresses, timeout)
         try:
-            conn.request(
-                method,
-                target,
-                headers={"Accept-Encoding": "identity", "User-Agent": "perceptos", **headers},
-            )
-            response = conn.getresponse()
-            location = response.getheader("Location")
-            if response.status in (301, 302, 303, 307, 308) and location:
-                current = urljoin(current, location)
-                continue
-            return handle(response, current)
+            with _cut_off_at(deadline, conn):
+                conn.request(
+                    method,
+                    target,
+                    headers={"Accept-Encoding": "identity", "User-Agent": "perceptos", **headers},
+                )
+                response = conn.getresponse()
+                location = response.getheader("Location")
+                if response.status in (301, 302, 303, 307, 308) and location:
+                    current = urljoin(current, location)
+                    continue
+                return handle(response, current)
         except (OSError, http.client.HTTPException) as exc:
             raise _FetchFailedError(f"failed to fetch {url}") from exc
         finally:
@@ -432,7 +489,10 @@ def fetch_video_url(url: str, *, policy: InputPolicy | None = None) -> bytes:
 
     The response must be ``video/*`` or ``application/octet-stream`` and at most
     ``policy.max_video_bytes``. Each read waits up to ``policy.url_timeout_seconds``;
-    the whole download is not time-limited, since videos can be large.
+    the whole download is not time-limited.
+
+    The whole body is held in memory. Use :func:`download_video_url` to stream it to a
+    file instead, with a time limit.
 
     Raises:
         ValidationError: if the request is blocked, fails, redirects too often,
@@ -453,6 +513,65 @@ def fetch_video_url(url: str, *, policy: InputPolicy | None = None) -> bytes:
             policy=policy,
             handle=handle,
         )
+    except _FetchFailedError as exc:
+        raise ValidationError(f"failed to fetch video from {url}") from exc.__cause__
+
+
+def download_video_url(url: str, dest: str | Path, *, policy: InputPolicy | None = None) -> int:
+    """Stream a video from `url` into the file `dest` and return the bytes written.
+
+    Same SSRF protections and content types as :func:`fetch_video_url`, but at most
+    1 MiB is in memory at a time and the whole download, redirects included, must
+    finish within ``policy.video_download_timeout_seconds``.
+
+    `dest` is created or overwritten once the server has answered with a video. If the
+    download then fails for any reason, the file is deleted.
+
+    Raises:
+        ValidationError: if the request is blocked, fails, redirects too often, takes
+            too long or ends early, or the URL does not serve a video.
+        InputTooLargeError: if the video is larger than ``policy.max_video_bytes``.
+    """
+    policy = policy or InputPolicy()
+    limit = policy.max_video_bytes
+    target = Path(dest)
+    opened = False  # until then, a file already at `dest` is not ours to delete
+
+    def handle(response: http.client.HTTPResponse, current: str) -> int:
+        nonlocal opened
+        declared = _check_response(response, current, limit, kind="video", type_ok=_is_video_type)
+        written = 0
+        try:
+            with target.open("wb") as out:
+                opened = True
+                while chunk := response.read(_VIDEO_CHUNK):
+                    written += len(chunk)
+                    if written > limit:
+                        raise InputTooLargeError(f"video at {current} exceeds the {limit}-byte limit")
+                    out.write(chunk)
+            if declared is not None and written < declared:
+                raise ValidationError(f"the download of {current} ended after {written} of {declared} bytes")
+        except BaseException:
+            if opened:
+                target.unlink(missing_ok=True)
+            raise
+        return written
+
+    seconds = policy.video_download_timeout_seconds
+    try:
+        return _validated_request(
+            url,
+            method="GET",
+            headers={"Accept": "video/*"},
+            timeout=min(policy.url_timeout_seconds, seconds),
+            policy=policy,
+            handle=handle,
+            deadline=time.monotonic() + seconds,
+        )
+    except _DeadlineError as exc:
+        if opened:  # the deadline can pass just after the last byte was written
+            target.unlink(missing_ok=True)
+        raise ValidationError(f"timed out downloading video from {url} (limit {seconds:g} s)") from exc
     except _FetchFailedError as exc:
         raise ValidationError(f"failed to fetch video from {url}") from exc.__cause__
 
@@ -488,20 +607,24 @@ def probe_video_url(url: str, *, timeout: float, policy: InputPolicy | None = No
 
 
 def download_video_to_tempfile(url: str, *, policy: InputPolicy | None = None) -> str:
-    """Fetch a video URL with :func:`fetch_video_url` into a temporary file and return its path.
+    """Stream a video URL with :func:`download_video_url` to a temporary file; return its path.
 
     The caller deletes the file. OpenCV and Ultralytics then read a local file, so
     they never open the URL themselves (which would skip the SSRF checks).
     """
     import tempfile
 
-    data = fetch_video_url(url, policy=policy)
     suffix = Path(urlparse(url).path).suffix
     if not re.fullmatch(r"\.[A-Za-z0-9]{1,5}", suffix):
         suffix = ".mp4"
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
-        temp.write(data)
-    return temp.name
+        path = temp.name
+    try:
+        download_video_url(url, path, policy=policy)
+    except BaseException:
+        Path(path).unlink(missing_ok=True)
+        raise
+    return path
 
 
 def _content_type(response: http.client.HTTPResponse) -> str:
@@ -516,6 +639,26 @@ def _is_video_type(ctype: str) -> bool:
     return ctype.startswith("video/") or ctype == "application/octet-stream"
 
 
+def _check_response(
+    response: http.client.HTTPResponse,
+    url: str,
+    max_bytes: int,
+    *,
+    kind: str,
+    type_ok: Callable[[str], bool],
+) -> int | None:
+    """Check status, content type and declared size; return the declared size, if any."""
+    if response.status != 200:
+        raise ValidationError(f"fetching {url} failed with HTTP status {response.status}")
+    ctype = _content_type(response)
+    if not type_ok(ctype):
+        raise ValidationError(f"URL did not return {'an' if kind == 'image' else 'a'} {kind} (content type {ctype or 'missing'!r})")
+    declared = response.getheader("Content-Length")
+    if declared and declared.isdigit() and int(declared) > max_bytes:
+        raise InputTooLargeError(f"{kind} at {url} exceeds the {max_bytes}-byte limit")
+    return int(declared) if declared and declared.isdigit() else None
+
+
 def _read_body(
     response: http.client.HTTPResponse,
     url: str,
@@ -525,14 +668,7 @@ def _read_body(
     kind: str,
     type_ok: Callable[[str], bool],
 ) -> bytes:
-    if response.status != 200:
-        raise ValidationError(f"fetching {url} failed with HTTP status {response.status}")
-    ctype = _content_type(response)
-    if not type_ok(ctype):
-        raise ValidationError(f"URL did not return {'an' if kind == 'image' else 'a'} {kind} (content type {ctype or 'missing'!r})")
-    declared = response.getheader("Content-Length")
-    if declared and declared.isdigit() and int(declared) > max_bytes:
-        raise InputTooLargeError(f"{kind} at {url} exceeds the {max_bytes}-byte limit")
+    _check_response(response, url, max_bytes, kind=kind, type_ok=type_ok)
     chunks: list[bytes] = []
     total = 0
     while True:

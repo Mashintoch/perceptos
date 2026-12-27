@@ -132,6 +132,8 @@ class InputPolicy(BaseModel):
         max_video_bytes: Largest video downloaded from a URL, in bytes. Video
             URLs are downloaded with the same checks as image URLs before
             they are decoded.
+        video_download_timeout_seconds: Longest a whole video download may take,
+            redirects included.
         allowed_formats: Pillow format names that may be decoded (``HEIF`` covers HEIC,
             decoded through pillow-heif; it is never encoded).
         url_timeout_seconds: Connect and per-read timeout used when fetching a URL.
@@ -147,6 +149,7 @@ class InputPolicy(BaseModel):
     max_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
     max_pixels: int = Field(default=100_000_000, gt=0)
     max_video_bytes: int = Field(default=500 * 1024 * 1024, gt=0)
+    video_download_timeout_seconds: float = Field(default=300.0, gt=0)
     allowed_formats: list[str] = Field(
         default_factory=lambda: ["JPEG", "PNG", "WEBP", "BMP", "TIFF", "GIF", "HEIF"]
     )
