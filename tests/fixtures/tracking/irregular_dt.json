@@ -1,0 +1,41 @@
+{
+  "name": "irregular_dt",
+  "description": "One car at a steady 150 px/s sampled at irregular times, including gaps in which it moves further than its own width. Motion follows the time difference, not the frame count.",
+  "tracker": {
+    "track_thresh": 0.5,
+    "low_thresh": 0.1,
+    "match_thresh": 0.8,
+    "second_match_thresh": 0.5,
+    "new_track_thresh": 0.6,
+    "max_lost_s": 1.0,
+    "min_hits": 2,
+    "per_label": true
+  },
+  "anchor": "bottom_center",
+  "frame_size": [
+    640,
+    480
+  ],
+  "lines": [],
+  "zones": [],
+  "expected_summary": {
+    "lines": [],
+    "zones": []
+  },
+  "frames": [
+    {"t": 0.0, "detections": [{"label": "car", "confidence": 0.9, "box": [30.0, 220, 90.0, 260]}], "expected_track_ids": [null], "expected_events": []},
+    {"t": 0.033, "detections": [{"label": "car", "confidence": 0.9, "box": [34.95, 220, 94.95, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.1, "detections": [{"label": "car", "confidence": 0.9, "box": [45.0, 220, 105.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.3, "detections": [{"label": "car", "confidence": 0.9, "box": [75.0, 220, 135.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.35, "detections": [{"label": "car", "confidence": 0.9, "box": [82.5, 220, 142.5, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.75, "detections": [{"label": "car", "confidence": 0.9, "box": [142.5, 220, 202.5, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 0.8, "detections": [{"label": "car", "confidence": 0.9, "box": [150.0, 220, 210.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 1.4, "detections": [{"label": "car", "confidence": 0.9, "box": [240.0, 220, 300.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 1.433, "detections": [{"label": "car", "confidence": 0.9, "box": [244.95, 220, 304.95, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 1.9, "detections": [{"label": "car", "confidence": 0.9, "box": [315.0, 220, 375.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 2.0, "detections": [{"label": "car", "confidence": 0.9, "box": [330.0, 220, 390.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 2.7, "detections": [{"label": "car", "confidence": 0.9, "box": [435.0, 220, 495.0, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 2.75, "detections": [{"label": "car", "confidence": 0.9, "box": [442.5, 220, 502.5, 260]}], "expected_track_ids": [1], "expected_events": []},
+    {"t": 3.0, "detections": [{"label": "car", "confidence": 0.9, "box": [480.0, 220, 540.0, 260]}], "expected_track_ids": [1], "expected_events": []}
+  ]
+}

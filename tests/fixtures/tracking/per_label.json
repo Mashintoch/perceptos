@@ -1,0 +1,39 @@
+{
+  "name": "per_label",
+  "description": "A person and a dog share almost the same box. Labels keep them apart, and the dog never takes the person's id when the person disappears.",
+  "tracker": {
+    "track_thresh": 0.5,
+    "low_thresh": 0.1,
+    "match_thresh": 0.8,
+    "second_match_thresh": 0.5,
+    "new_track_thresh": 0.6,
+    "max_lost_s": 1.0,
+    "min_hits": 2,
+    "per_label": true
+  },
+  "anchor": "bottom_center",
+  "frame_size": [
+    640,
+    480
+  ],
+  "lines": [],
+  "zones": [],
+  "expected_summary": {
+    "lines": [],
+    "zones": []
+  },
+  "frames": [
+    {"t": 0.0, "detections": [{"label": "person", "confidence": 0.9, "box": [180.0, 220, 220.0, 300]}, {"label": "dog", "confidence": 0.8, "box": [182.0, 220, 222.0, 300]}], "expected_track_ids": [null, null], "expected_events": []},
+    {"t": 0.1, "detections": [{"label": "person", "confidence": 0.9, "box": [185.0, 220, 225.0, 300]}, {"label": "dog", "confidence": 0.8, "box": [187.0, 220, 227.0, 300]}], "expected_track_ids": [1, 2], "expected_events": []},
+    {"t": 0.2, "detections": [{"label": "person", "confidence": 0.9, "box": [190.0, 220, 230.0, 300]}, {"label": "dog", "confidence": 0.8, "box": [192.0, 220, 232.0, 300]}], "expected_track_ids": [1, 2], "expected_events": []},
+    {"t": 0.3, "detections": [{"label": "person", "confidence": 0.9, "box": [195.0, 220, 235.0, 300]}, {"label": "dog", "confidence": 0.8, "box": [197.0, 220, 237.0, 300]}], "expected_track_ids": [1, 2], "expected_events": []},
+    {"t": 0.4, "detections": [{"label": "dog", "confidence": 0.8, "box": [202.0, 220, 242.0, 300]}, {"label": "person", "confidence": 0.9, "box": [200.0, 220, 240.0, 300]}], "expected_track_ids": [2, 1], "expected_events": []},
+    {"t": 0.5, "detections": [{"label": "dog", "confidence": 0.8, "box": [207.0, 220, 247.0, 300]}, {"label": "person", "confidence": 0.9, "box": [205.0, 220, 245.0, 300]}], "expected_track_ids": [2, 1], "expected_events": []},
+    {"t": 0.6, "detections": [{"label": "dog", "confidence": 0.8, "box": [212.0, 220, 252.0, 300]}, {"label": "person", "confidence": 0.9, "box": [210.0, 220, 250.0, 300]}], "expected_track_ids": [2, 1], "expected_events": []},
+    {"t": 0.7, "detections": [{"label": "dog", "confidence": 0.8, "box": [217.0, 220, 257.0, 300]}, {"label": "person", "confidence": 0.9, "box": [215.0, 220, 255.0, 300]}], "expected_track_ids": [2, 1], "expected_events": []},
+    {"t": 0.8, "detections": [{"label": "dog", "confidence": 0.8, "box": [222.0, 220, 262.0, 300]}], "expected_track_ids": [2], "expected_events": []},
+    {"t": 0.9, "detections": [{"label": "dog", "confidence": 0.8, "box": [227.0, 220, 267.0, 300]}], "expected_track_ids": [2], "expected_events": []},
+    {"t": 1.0, "detections": [{"label": "dog", "confidence": 0.8, "box": [232.0, 220, 272.0, 300]}], "expected_track_ids": [2], "expected_events": []},
+    {"t": 1.1, "detections": [{"label": "dog", "confidence": 0.8, "box": [237.0, 220, 277.0, 300]}], "expected_track_ids": [2], "expected_events": []}
+  ]
+}

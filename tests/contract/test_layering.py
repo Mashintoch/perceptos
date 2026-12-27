@@ -12,6 +12,7 @@ LAYER_RANK = {
     "foundation": 1,
     "viz": 1,
     "models": 1,
+    "tracking": 1,
     "backend": 2,
     "plugins": 2,
     "orchestration": 3,
