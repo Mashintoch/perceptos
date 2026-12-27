@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import logging
 import os
+import tempfile
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +24,7 @@ from perceptos.foundation.errors import (
     PerceptosError,
     ValidationError,
 )
-from perceptos.foundation.frames import iter_frames
+from perceptos.foundation.frames import iter_frames, probe_video, sample_frames
 from perceptos.foundation.imaging import (
     ImageInput,
     download_video_to_tempfile,
@@ -35,6 +37,7 @@ from perceptos.foundation.schemas import (
     ClassificationResult,
     DetectionResult,
     FaceResult,
+    FrameDetections,
     FrameResult,
     ModerationResult,
     OcrResult,
@@ -47,6 +50,7 @@ from perceptos.foundation.schemas import (
 from perceptos.foundation.telemetry import Telemetry
 from perceptos.orchestration.hooks import Hooks
 from perceptos.orchestration.pipeline import Pipeline
+from perceptos.tracking import ByteTracker
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +81,22 @@ def _to_video(video: str | Path | bytes | Video, policy: InputPolicy) -> Video:
         data = fetch_video_url(vid.url, policy=policy)
         return Video(source=vid.source, data=data, fps=vid.fps)
     return vid
+
+
+@contextmanager
+def _video_file(video: Video) -> Iterator[Path]:
+    """A local file with `video`'s content; a temporary one, deleted afterwards, for bytes."""
+    if video.path is not None:
+        yield video.path
+        return
+    if video.data is None:
+        raise ValidationError("video has neither `path` nor `data` set")
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as temp:
+        temp.write(video.data)
+    try:
+        yield Path(temp.name)
+    finally:
+        os.unlink(temp.name)
 
 
 def _describe(image: object) -> str:
@@ -261,11 +281,18 @@ class ObjectDetector(_Capability):
         *,
         backend: str | None = None,
         sample_every_n_frames: int = 1,
+        fps: float | None = None,
+        track: bool = False,
+        options: Mapping[str, Any] | None = None,
         principal: Principal | None = None,
     ) -> VideoDetectionResult:
         """Detect objects in a video, frame by frame.
 
         One call costs one detection unit, however many frames the video has.
+
+        A backend with its own video support (Ultralytics) handles the whole video,
+        unless `fps` or `track` is given. Otherwise each sampled frame is decoded here
+        (needs the ``video`` extra) and runs through the backend `detect` would use.
 
         Args:
             video: A local path, URL, raw bytes or a `Video`. A URL needs
@@ -273,24 +300,88 @@ class ObjectDetector(_Capability):
                 same checks as image URLs (see `InputPolicy.max_video_bytes`).
             backend: Backend name to use instead of the configured routing.
             sample_every_n_frames: Run inference on every Nth frame only.
+            fps: Run inference on this many frames per second instead, by the
+                video's own timestamps.
+            track: Follow objects from frame to frame with
+                `perceptos.tracking.ByteTracker` in its default settings. Detections
+                that belong to a track become `TrackedDetection` items with a
+                ``track_id``; the others stay as they are. Pass
+                ``options={"conf": 0.1}`` as well to let weak detections carry a
+                track through an occlusion.
+            options: Passed to the backend, as in `detect`.
 
         Returns:
             A `VideoDetectionResult` with one `FrameDetections` per processed
             frame.
 
         Raises:
-            BackendUnavailableError: if the backend does not support video for
-                this task. The Ultralytics backend supports it for detection only.
+            ValidationError: if the video cannot be read, or both `fps` and
+                `sample_every_n_frames` are given.
+            BackendUnavailableError: if no suitable backend is available.
         """
         vid = _to_video(video, self._access.config.inputs)
+        if fps is not None or track or not self._pipeline.has_native_video(Task.DETECT, backend=backend):
+            return self._detect_frames(
+                vid,
+                backend=backend,
+                every_n=sample_every_n_frames,
+                fps=fps,
+                track=track,
+                options=options or {},
+            )
         result = self._pipeline.run_video(
             Task.DETECT,
             vid,
             backend=backend,
             sample_every_n_frames=sample_every_n_frames,
+            **(options or {}),
         )
         assert isinstance(result, VideoDetectionResult)
         return result
+
+    def _detect_frames(
+        self,
+        video: Video,
+        *,
+        backend: str | None,
+        every_n: int,
+        fps: float | None,
+        track: bool,
+        options: Mapping[str, Any],
+    ) -> VideoDetectionResult:
+        """Decode `video` here and run image detection on each sampled frame."""
+        tracker = ByteTracker() if track else None
+        frames: list[FrameDetections] = []
+        latency_ms = 0.0
+        with _video_file(video) as path:
+            source_fps = video.fps or probe_video(path).fps
+            result: DetectionResult | None = None
+            for frame in sample_frames(path, fps=fps, every_n=every_n):
+                image = to_image(frame.bgr[..., ::-1], self._access.config.inputs)
+                found = self._pipeline.run(Task.DETECT, image, backend=backend, **options)
+                assert isinstance(found, DetectionResult)
+                result = found
+                latency_ms += found.latency_ms
+                detections = found.detections
+                if tracker is not None:
+                    tracked = {id(d.box): d for d in tracker.update(detections, frame.t)}
+                    detections = [tracked.get(id(d.box), d) for d in detections]
+                frames.append(
+                    FrameDetections(
+                        frame_index=frame.index, timestamp_s=frame.t, detections=detections
+                    )
+                )
+        if result is None:
+            raise ValidationError("the video has no readable frames")
+        return VideoDetectionResult(
+            backend=result.backend,
+            model=result.model,
+            image=result.image,
+            latency_ms=latency_ms,
+            frames=frames,
+            frame_count=len(frames),
+            fps=source_fps,
+        )
 
     @requires_access(Task.DETECT, validate_image=False)
     def detect_video_and_annotate(

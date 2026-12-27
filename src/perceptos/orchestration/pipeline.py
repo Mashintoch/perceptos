@@ -6,7 +6,7 @@ from typing import Any
 from perceptos.backend.base import Backend
 from perceptos.backend.registry import BackendRegistry
 from perceptos.foundation.config import Config
-from perceptos.foundation.errors import ValidationError
+from perceptos.foundation.errors import BackendUnavailableError, ValidationError
 from perceptos.foundation.schemas import Image, ModerationResult, Result, Task, Video
 from perceptos.orchestration.hooks import HookEvent, Hooks
 
@@ -124,6 +124,19 @@ class Pipeline:
             lambda b: self._apply_policy(b.infer(task, image, **options), thresholds),
         )
         return result
+
+    def has_native_video(self, task: Task, *, backend: str | None = None) -> bool:
+        """Return True if `run_video` would find a backend for `task`."""
+        try:
+            self._registry.resolve_video(
+                task,
+                preferred=backend,
+                default=self._config.default_backend,
+                **self._routing(task),
+            )
+        except BackendUnavailableError:
+            return False
+        return True
 
     def run_video(
         self,

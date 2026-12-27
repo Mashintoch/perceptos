@@ -9,7 +9,15 @@ from pathlib import Path
 from typing import Any, ClassVar, Generic, Literal, Self, TypeVar
 from urllib.parse import urlparse
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializeAsAny,
+    computed_field,
+    field_validator,
+)
 
 from perceptos.foundation.errors import PerceptosError, ValidationError
 
@@ -429,13 +437,19 @@ class DetectionResult(Result):
 
 
 class FrameDetections(BaseModel):
-    """Detections found in a single sampled frame of a video."""
+    """Detections found in a single sampled frame of a video.
+
+    With tracking, those that belong to a track are
+    :class:`~perceptos.tracking.TrackedDetection` items, which add ``track_id``,
+    ``age_s`` and ``hits``.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     frame_index: int
     timestamp_s: float | None = None
-    detections: list[Detection] = Field(default_factory=list)
+    # SerializeAsAny: a TrackedDetection keeps its extra fields; a plain one is unchanged.
+    detections: list[SerializeAsAny[Detection]] = Field(default_factory=list)
 
 
 class VideoDetectionResult(Result):
