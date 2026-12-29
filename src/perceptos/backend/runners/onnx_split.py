@@ -21,6 +21,7 @@ import mmap
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -195,7 +196,8 @@ def _split(buf: memoryview, body: Path, table_path: Path, min_vocab: int) -> Spl
     ids_still_used = consumers.get(ids_name, 0) > 1
 
     # The table: exact bytes, as .npy (little-endian, C order, like ONNX raw_data).
-    array = np.frombuffer(buf[raw], dtype=np.dtype(_DTYPES[dtype]).newbyteorder("<")).reshape(dims)
+    little_endian: np.dtype[Any] = np.dtype(_DTYPES[dtype]).newbyteorder("<")
+    array: np.ndarray = np.frombuffer(buf[raw], dtype=little_endian).reshape(dims)
     tmp_table = table_path.with_name(table_path.name + ".part")
     with open(tmp_table, "wb") as fh:
         np.lib.format.write_array(fh, array, allow_pickle=False)
