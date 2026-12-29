@@ -6,6 +6,7 @@
     python scripts/check_model_urls.py --base-url https://other-host.example.com
         # check our exports at another base URL (a staging bucket or a local server)
 
+Covers the files the engine downloads and our ONNX conversions of them (`onnx_files`).
 Files are streamed and hashed, never written to disk. Exits 1 if any file is
 unreachable, has the wrong size or SHA-256, or has no URL (an export while
 EXPORTS_BASE_URL is unset), unless --allow-unhosted.
@@ -104,9 +105,10 @@ def main(argv: list[str] | None = None) -> int:
         if not spec.files:
             print(f"skip  {spec.id}: downloaded by {spec.managed_by}")
             continue
-        for file in spec.files:
+        for file in (*spec.files, *spec.onnx_files):
             url = file.url
-            if spec.export_script and args.base_url and file.sha256:
+            ours = spec.export_script or file in spec.onnx_files
+            if ours and args.base_url and file.sha256:
                 url = export_url(spec.id, file.sha256, file.name, base=args.base_url)
             label = f"{spec.id}/{file.name}"
             if url is None:
