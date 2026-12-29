@@ -69,6 +69,9 @@ class ModelSpec:
         export_script: For our own ONNX exports, the script in ``scripts/export``.
         managed_by: For models whose package downloads its own weights.
         also_tasks: Other tasks this model serves.
+        onnx_files: Our ONNX conversion of `files`, for runtimes without MediaPipe (the
+            JavaScript package); the Python engine doesn't use it. Order matters: for pose,
+            the detector first, then the landmarks.
     """
 
     id: str
@@ -86,6 +89,7 @@ class ModelSpec:
     export_script: str | None = None
     managed_by: str | None = None
     also_tasks: tuple[str, ...] = field(default=())
+    onnx_files: tuple[ModelFile, ...] = ()
 
     @property
     def sha256(self) -> str | None:
@@ -117,8 +121,8 @@ class ModelSpec:
         }
 
 
-#: Public base URL of our own ONNX exports (RF-DETR Nano, RF-DETR-Seg Nano, Marqo NSFW-384):
-#: a public Cloudflare R2 bucket on a custom domain. Each file lives at
+#: Public base URL of our own ONNX exports (RF-DETR Nano, RF-DETR-Seg Nano, Marqo NSFW-384)
+#: and conversions (`ModelSpec.onnx_files`): a public Cloudflare R2 bucket on a custom domain. Each file lives at
 #: ``<base>/<model id>/<sha256>/<file>`` next to its NOTICE.txt and LICENSE.txt, so a URL
 #: never changes meaning (see RELEASE.md, "Host the model exports").
 #: ``scripts/check_model_urls.py`` checks that every URL downloads and matches its pin.
@@ -286,6 +290,15 @@ _SPECS: tuple[ModelSpec, ...] = (
         runtime="mediapipe",
         data_note="100K+ consented images (Google)",
         description="MediaPipe BlazeFace full-range face detector, 6 keypoints",
+        # scripts/export/convert_mediapipe.py, byte-reproducible.
+        onnx_files=(
+            _export_file(
+                "blazeface-full-range",
+                "fa921aa3eaeb7f2134e656a7cba1ae227952f36744406138f79aabd412613d5e",
+                1_060_428,
+                "blaze_face_full_range.onnx",
+            ),
+        ),
     ),
     ModelSpec(
         id="marqo-nsfw-384",
@@ -323,6 +336,21 @@ _SPECS: tuple[ModelSpec, ...] = (
         runtime="mediapipe",
         data_note="30K consented images; 85K fitness images of unstated source",
         description="MediaPipe Pose Landmarker Full, 33 keypoints, one person per crop",
+        # scripts/export/convert_mediapipe.py, byte-reproducible. Detector, then landmarks.
+        onnx_files=(
+            _export_file(
+                "mediapipe-pose-full",
+                "a5144b2a6d826327d61f86ade243b1b8cae69fef712c125870f4f23e120a620a",
+                5_960_411,
+                "pose_detector.onnx",
+            ),
+            _export_file(
+                "mediapipe-pose-full",
+                "07f7faa28e2e3e543152a79b2930a1b5efb9d81e41c30ce18993f5bd5934a71c",
+                6_379_350,
+                "pose_landmarks.onnx",
+            ),
+        ),
     ),
     ModelSpec(
         id="depth-anything-v2-small",
