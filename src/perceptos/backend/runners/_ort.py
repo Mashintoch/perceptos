@@ -72,7 +72,8 @@ def to_chw(
 
 
 def sigmoid(x: np.ndarray) -> np.ndarray:
-    return 1.0 / (1.0 + np.exp(-x))
+    out: np.ndarray = 1.0 / (1.0 + np.exp(-x))
+    return out
 
 
 def softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:
