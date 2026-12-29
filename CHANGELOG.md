@@ -3,6 +3,15 @@
 All notable changes to perceptos (formerly horasis) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - 2026-12-29
+
+### Added
+
+- The model registry records our ONNX conversions of `blazeface-full-range` and
+  `mediapipe-pose-full` as `onnx_files`, for runtimes without MediaPipe. The Python engine doesn't
+  use them: it downloads and runs the same MediaPipe files as before, with the same results.
+- `scripts/export/convert_mediapipe.py` builds and checks those conversions.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added
