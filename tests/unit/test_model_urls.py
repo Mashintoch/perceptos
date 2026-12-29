@@ -68,6 +68,48 @@ def test_exports_are_hosted_on_the_public_bucket() -> None:
         assert file.url == f"https://perceptos-models.mashintoch.com/{model_id}/{file.sha256}/model.onnx"
 
 
+def test_onnx_files_are_pinned_on_the_public_bucket() -> None:
+    names = {m.id: [f.name for f in m.onnx_files] for m in REGISTRY.values() if m.onnx_files}
+    assert names == {
+        "blazeface-full-range": ["blaze_face_full_range.onnx"],
+        "mediapipe-pose-full": ["pose_detector.onnx", "pose_landmarks.onnx"],  # in this order
+    }
+    for model_id in names:
+        for file in REGISTRY[model_id].onnx_files:
+            assert file.sha256 and re.fullmatch(r"[0-9a-f]{64}", file.sha256), file.name
+            assert file.size and file.size > 0, file.name
+            assert file.url == (
+                f"https://perceptos-models.mashintoch.com/{model_id}/{file.sha256}/{file.name}"
+            )
+
+
+def test_onnx_files_leave_the_engine_files_unchanged() -> None:
+    """The engine still downloads and runs MediaPipe's own files."""
+    base = "https://storage.googleapis.com/mediapipe-models"
+    assert REGISTRY["blazeface-full-range"].files == (
+        spec.ModelFile(
+            "blaze_face_full_range.tflite",
+            f"{base}/face_detector/blaze_face_full_range/float16/1/blaze_face_full_range.tflite",
+            "3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b",
+            1_083_786,
+        ),
+    )
+    assert REGISTRY["mediapipe-pose-full"].files == (
+        spec.ModelFile(
+            "pose_landmarker_full.task",
+            f"{base}/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+            "5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1",
+            9_398_198,
+        ),
+    )
+    for model in REGISTRY.values():
+        assert "onnx_files" not in model.to_dict(), model.id
+
+
+def test_no_restricted_model_has_onnx_files() -> None:
+    assert not [m.id for m in REGISTRY.values() if m.restricted and m.onnx_files]
+
+
 def test_url_check_script_needs_no_perceptos_dependencies() -> None:
     """publish.yml runs the URL check before installing anything (only the stdlib is there)."""
     import subprocess
